@@ -186,3 +186,19 @@ Reference spec: `SPEC-clear-storage.md`
 ### Checkpoint 8: Complete (Phase 8)
 - [x] `go test ./internal/... -race -cover` and `cd frontend && npm run build` pass
 - [x] Merged to `main`, tagged `v0.3.1`, and pushed to `origin`
+
+---
+
+## Phase 9: Editor Tab Support & Zero-Layout-Shift Compare Layout (`fix/editor-tab-and-layout`)
+
+Reference spec: `SPEC-editor-tab-and-layout-stability.md`
+
+### Task List (Phase 9)
+- [ ] Task 28: Add `indentWithTab` (2-space indent/dedent) to `CodeSpecEditor.tsx`
+- [ ] Task 29: Lock Compare pane toolbars to single row, move fixed-height scrollable diagnostics tray (`h-32`) below each editor, and move transient banners below the editor grid
+- [ ] Task 30: Verify `npm run build` + `go test`, merge to `main`, tag `v0.3.3`, and push to GitHub
+
+### Checkpoint 9: Complete (Phase 9)
+- [ ] `Tab` / `Shift+Tab` indent/dedent by 2 spaces in both Compare and Validate
+- [ ] Zero vertical editor jump in Compare while typing
+- [ ] Merged to `main`, tagged `v0.3.3`, and pushed to `origin`
