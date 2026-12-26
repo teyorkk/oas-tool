@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import {
+  ArrowLeftRight,
   FileCode2,
   FilePlus2,
   Play,
@@ -156,8 +157,27 @@ export function ValidatePage({
     void handleValidateContent('starter-api.yaml', STARTER_OPENAPI);
   };
 
+  const handleConvertFormat = async () => {
+    const targetFormat: SpecFormat = format === 'yaml' ? 'json' : 'yaml';
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const converted = await backend.convertSpecFormat(fileName, editorContent, targetFormat);
+      setFileName(converted.fileName);
+      setEditorContent(converted.rawContent);
+      setStatusMsg(
+        `Converted to ${converted.format.toUpperCase()} (${converted.fileName}). Click "Validate & Snapshot" or "Save As" to persist.`
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : `Failed to convert to ${targetFormat.toUpperCase()}`);
+    }
+  };
+
   const isDirty = editorContent !== savedBaseline;
   const format = detectFormat(fileName, editorContent);
+  const errorLines = result
+    ? result.issues.filter((i) => i.severity === 'error' && i.line && i.line > 0).map((i) => i.line!)
+    : [];
   const hasDocument = Boolean(editorContent || result);
 
   return (
@@ -252,6 +272,17 @@ export function ValidatePage({
               <div className="flex items-center gap-1.5 flex-wrap">
                 <button
                   type="button"
+                  disabled={isLoading || !editorContent.trim()}
+                  onClick={() => void handleConvertFormat()}
+                  title={`Convert to ${format === 'yaml' ? 'JSON' : 'YAML'}`}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-teal-300 dark:border-teal-800 bg-teal-50/70 dark:bg-teal-950/50 text-teal-800 dark:text-teal-300 hover:bg-teal-100 dark:hover:bg-teal-900/60 disabled:opacity-50 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                >
+                  <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  To {format === 'yaml' ? 'JSON' : 'YAML'}
+                </button>
+
+                <button
+                  type="button"
                   onClick={() => setWordWrap((prev) => !prev)}
                   aria-pressed={wordWrap}
                   className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
@@ -303,6 +334,7 @@ export function ValidatePage({
               value={editorContent}
               format={format}
               wordWrap={wordWrap}
+              errorLines={errorLines}
               jumpToLine={jumpLine}
               jumpRevision={jumpRevision}
               onChange={setEditorContent}

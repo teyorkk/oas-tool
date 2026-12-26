@@ -7,6 +7,8 @@ import (
 
 	"oas-guardian/internal/differ"
 	"oas-guardian/internal/domain"
+	"oas-guardian/internal/parser"
+	"oas-guardian/internal/validator"
 )
 
 // LoadSpecContent resolves raw YAML/JSON text and metadata from a history snapshot, disk file, or inline buffer.
@@ -81,4 +83,46 @@ func (a *App) SaveSpecFile(suggestedFileName, rawContent string) (string, error)
 		return "", fmt.Errorf("write specification to %q: %w", savePath, err)
 	}
 	return savePath, nil
+}
+
+// ConvertSpecFormat converts valid OpenAPI YAML to pretty JSON or JSON to 2-space indented YAML
+// and automatically swaps the filename extension (.yaml/.yml <-> .json).
+func (a *App) ConvertSpecFormat(fileName, rawContent, targetFormat string) (domain.SpecContent, error) {
+	if len(rawContent) > maxSpecBytes {
+		return domain.SpecContent{}, fmt.Errorf("specification content exceeds 25 MB limit")
+	}
+
+	target := domain.SpecFormat(strings.ToLower(strings.TrimSpace(targetFormat)))
+	convertedName, convertedBody, err := parser.ConvertFormat(fileName, rawContent, target)
+	if err != nil {
+		return domain.SpecContent{}, err
+	}
+	return domain.SpecContent{
+		FileName:   convertedName,
+		Format:     target,
+		RawContent: convertedBody,
+	}, nil
+}
+
+// ValidatePreview validates YAML/JSON syntax, OpenAPI 3.0/3.1 compliance, and codegen diagnostics
+// WITHOUT saving a snapshot to SQLite Version History. Ideal for live editor feedback in Compare.
+func (a *App) ValidatePreview(fileName, rawContent string) (domain.ValidationResult, error) {
+	if len(rawContent) > maxSpecBytes {
+		return domain.ValidationResult{}, fmt.Errorf("specification content exceeds 25 MB limit")
+	}
+	name := strings.TrimSpace(fileName)
+	if name == "" {
+		name = "untitled-spec.yaml"
+	}
+
+	settings, err := a.GetSettings()
+	if err != nil {
+		settings = domain.DefaultSettings()
+	}
+
+	res := validator.Validate(name, rawContent, settings.CodegenRules)
+	if res.Issues == nil {
+		res.Issues = make([]domain.Issue, 0)
+	}
+	return res, nil
 }

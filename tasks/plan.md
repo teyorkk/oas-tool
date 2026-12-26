@@ -143,3 +143,25 @@ Reference spec: `SPEC-side-by-side-editor.md`
 - [x] `go test ./internal/... -race -cover` passes
 - [x] `cd frontend && npm run build` passes cleanly
 - [x] Side-by-side diff, CodeMirror YAML/JSON editing, Save As, Save Snapshot, Validate inline editing, and UI polish verified
+
+---
+
+## Phase 7: YAML↔JSON Converter, Compare Inline Errors, GitHub Actions & Push (`feat/convert-and-compare-errors`)
+
+Reference spec: `SPEC-convert-and-compare-errors.md`
+
+### Architecture Decisions (Phase 7)
+- **Pure-Go YAML ↔ JSON Conversion (`internal/parser/convert.go`):** Validates syntax first, pretty-prints JSON/YAML with 2-space indent, preserves canonical hash equivalence, and swaps extension `.yaml`/`.yml` ↔ `.json`.
+- **Read-Only `ValidatePreview` RPC:** Live debounced validation inside Compare panes never inserts rows into SQLite Version History.
+- **Per-Pane Error Strip + CodeMirror Line Highlights:** Each Compare pane shows its own status badge (`Valid`, `N error(s)`, `N warning(s)`), collapsible error list with clickable **`Line N`** jump buttons, and subtle red line highlights directly inside CodeMirror.
+- **Tag-Gated Release CI:** `go-test` and `frontend-build` run on every push/PR to `main`; Linux + Windows Wails desktop binary builds and artifact uploads run only on `v*` tags to keep CI fast and lightweight.
+
+### Task List (Phase 7)
+- [x] Task 21: Implement pure-Go YAML↔JSON converter (`internal/parser/convert.go`) + `ConvertSpecFormat` & `ValidatePreview` RPCs
+- [x] Task 22: Add `errorLines` highlight to `CodeSpecEditor` and live per-pane error strip + Convert buttons to `Compare` & `Validate`
+- [x] Task 23: Add GitHub Actions workflow (`.github/workflows/ci.yml`), update `CHANGELOG.md` for `v0.3.0`, and verify tests & build
+- [x] Task 24: Merge to `main`, tag `v0.3.0`, add remote `origin`, and push `main` + tags to `https://github.com/teyorkk/oas-tool.git`
+
+### Checkpoint 7: Complete (Phase 7)
+- [x] `go test ./internal/... -race -cover` and `cd frontend && npm run build` pass
+- [x] `origin` remote added and `main` + tags pushed to GitHub

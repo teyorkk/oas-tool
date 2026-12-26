@@ -3,6 +3,13 @@
 All notable changes to **OAS Guardian** are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2026-12-27
+
+### Added
+- **YAML ↔ JSON Format Converter:** One-click **`To JSON` / `To YAML`** buttons in both **Validate Specification** and **Compare Specifications** toolbars using pure-Go `internal/parser/convert.go` with 2-space indentation, canonical hash round-trip fidelity, syntax guard, and automatic `.yaml`/`.yml` ↔ `.json` extension swap.
+- **Inline Validation Errors in Compare Page:** Read-only `ValidatePreview` RPC (zero SQLite history spam) powering live debounced per-pane status badges (`Valid`, `N error(s)`, `N warn`), collapsible error strips with clickable **`L{line}`** jump buttons, and red line highlighting inside CodeMirror 6.
+- **GitHub Actions CI/CD:** Added `.github/workflows/ci.yml` running `go vet`, `go test ./internal/... -race -cover`, and `frontend` `tsc --noEmit && vite build` on every push/PR to `main`, plus tag-gated (`v*`) Linux (`webkit2_41`) and Windows (`windows/amd64`) Wails desktop binary builds.
+
 ## [0.2.0] - 2026-12-27
 
 ### Added

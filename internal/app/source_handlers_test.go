@@ -66,3 +66,40 @@ func TestAppLoadSpecContentComputeLineDiffAndSaveAs(t *testing.T) {
 		t.Fatalf("expected empty path and nil error on cancel, got path=%q err=%v", cancelledPath, err)
 	}
 }
+
+func TestAppConvertSpecFormatAndValidatePreviewDoesNotPolluteHistory(t *testing.T) {
+	store, err := storage.Open(":memory:")
+	if err != nil {
+		t.Fatalf("open memory store: %v", err)
+	}
+	defer store.Close()
+
+	application := app.NewApp(store, nil)
+
+	yamlDoc := "openapi: 3.0.3\ninfo:\n  title: Conv\n  version: 1.0.0\npaths: {}\n"
+	converted, err := application.ConvertSpecFormat("conv.yaml", yamlDoc, "json")
+	if err != nil {
+		t.Fatalf("ConvertSpecFormat failed: %v", err)
+	}
+	if converted.FileName != "conv.json" || converted.Format != domain.FormatJSON {
+		t.Fatalf("unexpected converted metadata: %+v", converted)
+	}
+
+	broken := "openapi: 3.0.3\npaths:\n  /a:\n    bad: [unclosed\n"
+	preview, err := application.ValidatePreview("broken.yaml", broken)
+	if err != nil {
+		t.Fatalf("ValidatePreview failed: %v", err)
+	}
+	if preview.SyntaxValid || preview.Valid || preview.Summary.ErrorCount == 0 {
+		t.Fatalf("expected invalid syntax preview, got %+v", preview)
+	}
+
+	// Ensure ValidatePreview did NOT create any Version History snapshot.
+	history, err := application.ListHistory()
+	if err != nil {
+		t.Fatalf("ListHistory failed: %v", err)
+	}
+	if len(history) != 0 {
+		t.Fatalf("expected 0 history rows after ValidatePreview, got %d", len(history))
+	}
+}
