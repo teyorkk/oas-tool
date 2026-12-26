@@ -12,6 +12,7 @@ import (
 type DialogProvider interface {
 	OpenSpecFile(ctx context.Context) (string, error)
 	SaveReportFile(ctx context.Context, defaultFilename, format string) (string, error)
+	SaveSpecFile(ctx context.Context, defaultFilename, format string) (string, error)
 }
 
 // App is the Wails-bound backend controller that delegates to domain packages.

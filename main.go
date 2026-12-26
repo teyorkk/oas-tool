@@ -48,6 +48,24 @@ func (wailsDialogAdapter) SaveReportFile(ctx context.Context, defaultFilename, f
 	})
 }
 
+func (wailsDialogAdapter) SaveSpecFile(ctx context.Context, defaultFilename, format string) (string, error) {
+	filter := runtime.FileFilter{
+		DisplayName: "YAML OpenAPI Specification (*.yaml, *.yml)",
+		Pattern:     "*.yaml;*.yml",
+	}
+	if format == "json" {
+		filter = runtime.FileFilter{
+			DisplayName: "JSON OpenAPI Specification (*.json)",
+			Pattern:     "*.json",
+		}
+	}
+	return runtime.SaveFileDialog(ctx, runtime.SaveDialogOptions{
+		Title:           "Save OpenAPI Specification As",
+		DefaultFilename: defaultFilename,
+		Filters:         []runtime.FileFilter{filter},
+	})
+}
+
 func main() {
 	store, err := app.OpenDefaultStore()
 	if err != nil {
