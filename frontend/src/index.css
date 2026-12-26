@@ -4,12 +4,31 @@
 
 :root {
   color-scheme: light dark;
+  --scrollbar-thumb: #94a3b8;
+  --scrollbar-track: #f1f5f9;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
 }
 
 html.dark {
   color-scheme: dark;
+  --scrollbar-thumb: #475569;
+  --scrollbar-track: #0f172a;
 }
 
 html:not(.dark) {
   color-scheme: light;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+/* Guard native form controls in Linux WebKit2GTK against OS GTK theme text-color clashes */
+select,
+option,
+input,
+textarea {
+  color: inherit;
 }

@@ -20,15 +20,47 @@ import type { NavPage, Settings, ValidationResult } from './types/domain';
 interface NavItem {
   id: NavPage;
   label: string;
+  shortLabel: string;
+  subtitle: string;
   icon: typeof LayoutDashboard;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-  { id: 'compare', label: 'Compare Specifications', icon: GitCompareArrows },
-  { id: 'validate', label: 'Validate Specification', icon: CheckCircle2 },
-  { id: 'history', label: 'Version History', icon: HistoryIcon },
-  { id: 'settings', label: 'Settings', icon: SettingsIcon },
+  {
+    id: 'dashboard',
+    label: 'Dashboard',
+    shortLabel: 'Dashboard',
+    subtitle: 'Local workspace overview and quick OpenAPI import',
+    icon: LayoutDashboard,
+  },
+  {
+    id: 'compare',
+    label: 'Compare Specifications',
+    shortLabel: 'Compare',
+    subtitle: 'Side-by-side source editor, line diff, and semantic breaking-change analysis',
+    icon: GitCompareArrows,
+  },
+  {
+    id: 'validate',
+    label: 'Validate Specification',
+    shortLabel: 'Validate',
+    subtitle: 'Live YAML/JSON editor with OpenAPI 3.0/3.1 and frontend codegen diagnostics',
+    icon: CheckCircle2,
+  },
+  {
+    id: 'history',
+    label: 'Version History',
+    shortLabel: 'History',
+    subtitle: 'Offline SQLite specification snapshots',
+    icon: HistoryIcon,
+  },
+  {
+    id: 'settings',
+    label: 'Settings',
+    shortLabel: 'Settings',
+    subtitle: 'Theme, storage path, and codegen diagnostic rules',
+    icon: SettingsIcon,
+  },
 ];
 
 function applyThemeToDOM(theme: 'dark' | 'light') {
@@ -43,6 +75,7 @@ function applyThemeToDOM(theme: 'dark' | 'light') {
 export function App() {
   const [activePage, setActivePage] = useState<NavPage>('dashboard');
   const [lastValidation, setLastValidation] = useState<ValidationResult | null>(null);
+  const [lastValidationRaw, setLastValidationRaw] = useState<string | null>(null);
   const [compareBaseId, setCompareBaseId] = useState<string | undefined>(undefined);
   const [compareTargetId, setCompareTargetId] = useState<string | undefined>(undefined);
   const [settings, setSettings] = useState<Settings>({
@@ -84,8 +117,12 @@ export function App() {
 
   const handleInspectSnapshot = async (snapshotId: string) => {
     try {
-      const res = await backend.inspectHistorySnapshot(snapshotId);
+      const [res, loaded] = await Promise.all([
+        backend.inspectHistorySnapshot(snapshotId),
+        backend.loadSpecContent({ snapshotId }),
+      ]);
       setLastValidation(res);
+      setLastValidationRaw(loaded.rawContent);
       setActivePage('validate');
     } catch {
       setActivePage('validate');
@@ -110,10 +147,10 @@ export function App() {
   const activeNav = NAV_ITEMS.find((item) => item.id === activePage) ?? NAV_ITEMS[0];
 
   return (
-    <div className="min-h-screen flex bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="h-screen overflow-hidden flex flex-col md:flex-row bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <aside
         aria-label="Primary Navigation"
-        className="w-64 shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex flex-col justify-between"
+        className="hidden md:flex md:w-60 md:h-full shrink-0 border-r border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex-col justify-between"
       >
         <div>
           <div className="h-14 px-4 flex items-center gap-2.5 border-b border-slate-200 dark:border-slate-800">
@@ -124,13 +161,13 @@ export function App() {
               <span className="block text-sm font-semibold tracking-tight truncate">
                 OAS Guardian
               </span>
-              <span className="block text-[11px] text-slate-500 dark:text-slate-400">
-                Local OpenAPI Utility
+              <span className="block text-xs text-slate-500 dark:text-slate-400">
+                Local OpenAPI Studio
               </span>
             </div>
           </div>
 
-          <nav className="p-3 space-y-1">
+          <nav className="p-2.5 space-y-1">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
               const isActive = activePage === item.id;
@@ -140,9 +177,9 @@ export function App() {
                   type="button"
                   onClick={() => setActivePage(item.id)}
                   aria-current={isActive ? 'page' : undefined}
-                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+                  className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-md text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
                     isActive
-                      ? 'bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300 border border-teal-200/70 dark:border-teal-800/70'
+                      ? 'bg-teal-50 text-teal-800 dark:bg-teal-950/70 dark:text-teal-300 border border-teal-200 dark:border-teal-800'
                       : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-slate-800/70 dark:hover:text-slate-100 border border-transparent'
                   }`}
                 >
@@ -157,9 +194,9 @@ export function App() {
         <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
           <button
             type="button"
-            onClick={handleToggleTheme}
+            onClick={() => void handleToggleTheme()}
             aria-label={`Switch to ${settings.theme === 'dark' ? 'light' : 'dark'} theme`}
-            className="w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-medium border border-slate-200 dark:border-slate-800 bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 transition-colors"
+            className="w-full flex items-center justify-between px-3 py-2 rounded-md text-xs font-medium border border-slate-200 dark:border-slate-700 bg-slate-50 hover:bg-slate-100 dark:bg-slate-950 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
           >
             <span>Theme: {settings.theme === 'dark' ? 'Dark' : 'Light'}</span>
             {settings.theme === 'dark' ? (
@@ -168,57 +205,106 @@ export function App() {
               <Moon className="h-3.5 w-3.5 text-slate-600" aria-hidden="true" />
             )}
           </button>
-          <div className="px-1 flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-500">
-            <span>Offline Mode</span>
-            <span>v0.1.0</span>
+          <div className="px-1 flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+            <span>Offline SQLite</span>
+            <span className="font-mono">v0.2.0</span>
           </div>
         </div>
       </aside>
 
-      <main className="flex-1 min-w-0 flex flex-col">
-        <header className="h-14 px-6 border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 flex items-center justify-between">
-          <h1 className="text-base font-semibold tracking-tight">{activeNav.label}</h1>
-          <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
+      <div className="md:hidden shrink-0 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 py-2 flex items-center justify-between gap-2 overflow-x-auto">
+        <div className="flex items-center gap-1.5">
+          {NAV_ITEMS.map((item) => {
+            const isActive = activePage === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setActivePage(item.id)}
+                aria-current={isActive ? 'page' : undefined}
+                className={`px-2.5 py-1.5 rounded text-xs font-medium whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
+                  isActive
+                    ? 'bg-teal-600 text-white'
+                    : 'text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                }`}
+              >
+                {item.shortLabel}
+              </button>
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          onClick={() => void handleToggleTheme()}
+          aria-label={`Switch to ${settings.theme === 'dark' ? 'light' : 'dark'} theme`}
+          className="p-1.5 rounded border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 shrink-0"
+        >
+          {settings.theme === 'dark' ? (
+            <Sun className="h-3.5 w-3.5 text-amber-400" aria-hidden="true" />
+          ) : (
+            <Moon className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+        </button>
+      </div>
+
+      <main className="flex-1 min-w-0 h-full flex flex-col overflow-hidden">
+        <header className="h-14 shrink-0 px-6 border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 flex items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h1 className="text-sm font-semibold tracking-tight text-slate-900 dark:text-slate-100 truncate">
+              {activeNav.label}
+            </h1>
+            <p className="text-xs text-slate-500 dark:text-slate-400 truncate hidden sm:block">
+              {activeNav.subtitle}
+            </p>
+          </div>
+          <span className="px-2.5 py-1 rounded-md border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-xs font-mono text-slate-600 dark:text-slate-300 shrink-0">
             OpenAPI 3.0 / 3.1
           </span>
         </header>
 
-        <div className="flex-1 p-6 overflow-y-auto">
-          {activePage === 'dashboard' ? (
-            <DashboardPage
-              onNavigate={setActivePage}
-              onQuickValidated={(res) => {
-                setLastValidation(res);
-                setActivePage('validate');
-              }}
-              onInspectSnapshot={(id) => void handleInspectSnapshot(id)}
-              onComparePair={handleComparePair}
-            />
-          ) : activePage === 'validate' ? (
-            <ValidatePage
-              initialResult={lastValidation}
-              onValidated={(res) => setLastValidation(res)}
-            />
-          ) : activePage === 'compare' ? (
-            <ComparePage
-              presetBaseSnapshotId={compareBaseId}
-              presetTargetSnapshotId={compareTargetId}
-            />
-          ) : activePage === 'history' ? (
-            <HistoryPage
-              onInspectSnapshot={(id) => void handleInspectSnapshot(id)}
-              onSelectForCompare={handleSelectForCompare}
-              onNavigateValidate={() => setActivePage('validate')}
-            />
-          ) : (
-            <SettingsPage
-              settings={settings}
-              onSettingsChange={(updated) => {
-                setSettings(updated);
-                applyThemeToDOM(updated.theme);
-              }}
-            />
-          )}
+        <div className="flex-1 overflow-y-auto p-5 lg:p-6">
+          <div className="w-full max-w-[1440px] mx-auto">
+            {activePage === 'dashboard' ? (
+              <DashboardPage
+                onNavigate={setActivePage}
+                onQuickValidated={(res, raw) => {
+                  setLastValidation(res);
+                  setLastValidationRaw(raw ?? null);
+                  setActivePage('validate');
+                }}
+                onInspectSnapshot={(id) => void handleInspectSnapshot(id)}
+                onComparePair={handleComparePair}
+              />
+            ) : activePage === 'validate' ? (
+              <ValidatePage
+                initialResult={lastValidation}
+                initialRawContent={lastValidationRaw}
+                onValidated={(res, raw) => {
+                  setLastValidation(res);
+                  setLastValidationRaw(raw);
+                }}
+              />
+            ) : activePage === 'compare' ? (
+              <ComparePage
+                presetBaseSnapshotId={compareBaseId}
+                presetTargetSnapshotId={compareTargetId}
+              />
+            ) : activePage === 'history' ? (
+              <HistoryPage
+                onInspectSnapshot={(id) => void handleInspectSnapshot(id)}
+                onSelectForCompare={handleSelectForCompare}
+                onNavigateValidate={() => setActivePage('validate')}
+              />
+            ) : (
+              <SettingsPage
+                settings={settings}
+                onSettingsChange={(updated) => {
+                  setSettings(updated);
+                  applyThemeToDOM(updated.theme);
+                }}
+              />
+            )}
+          </div>
         </div>
       </main>
     </div>

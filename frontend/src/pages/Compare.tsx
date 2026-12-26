@@ -1,48 +1,75 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeftRight,
-  Check,
   CheckCircle2,
-  Copy,
-  Download,
+  Code2,
   Equal,
   EqualNot,
   GitCompareArrows,
-  MessageSquareShare,
   Search,
-  X,
 } from 'lucide-react';
+import { CompareReportToolbar } from '../components/CompareReportToolbar';
 import { EndpointDiffCard } from '../components/EndpointDiffCard';
-import { FileDropZone } from '../components/FileDropZone';
+import {
+  SideBySideSourceEditor,
+  type EditablePaneState,
+} from '../components/SideBySideSourceEditor';
+import { SpecSelectorCard } from '../components/SpecSelectorCard';
 import { backend } from '../lib/backend';
 import type {
   ChangeType,
   CompareRequest,
   DiffReport,
   EquivalenceResult,
+  SpecFormat,
   SpecSourceInput,
   SpecSummary,
 } from '../types/domain';
 
 type DiffFilter = 'all' | 'breaking' | ChangeType;
+type CompareTab = 'semantic' | 'source';
 
 interface ComparePageProps {
   presetBaseSnapshotId?: string;
   presetTargetSnapshotId?: string;
 }
 
-function describeSource(src: SpecSourceInput, history: SpecSummary[]): string {
-  if (src.snapshotId) {
-    const match = history.find((h) => h.id === src.snapshotId);
-    return match ? `${match.title} v${match.version || '?'} (${match.fileName})` : src.snapshotId;
-  }
-  if (src.filePath) return src.filePath;
-  if (src.fileName) return `${src.fileName} (loaded)`;
-  return 'Not selected';
-}
+const STARTER_SPEC = (version: string) => `openapi: 3.0.3
+info:
+  title: Sample Service API
+  version: ${version}
+paths:
+  /items:
+    get:
+      operationId: listItems
+      summary: List items
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Item'
+components:
+  schemas:
+    Item:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+`;
 
-function isSourceReady(src: SpecSourceInput): boolean {
-  return Boolean(src.snapshotId || src.filePath || src.rawContent);
+function detectFormat(fileName: string, content: string): SpecFormat {
+  if (fileName.toLowerCase().endsWith('.json')) return 'json';
+  if (fileName.toLowerCase().endsWith('.yaml') || fileName.toLowerCase().endsWith('.yml')) {
+    return 'yaml';
+  }
+  return content.trimStart().startsWith('{') ? 'json' : 'yaml';
 }
 
 export function ComparePage({
@@ -50,24 +77,21 @@ export function ComparePage({
   presetTargetSnapshotId,
 }: ComparePageProps) {
   const [history, setHistory] = useState<SpecSummary[]>([]);
-  const [baseSource, setBaseSource] = useState<SpecSourceInput>(
-    presetBaseSnapshotId ? { snapshotId: presetBaseSnapshotId } : {}
-  );
-  const [targetSource, setTargetSource] = useState<SpecSourceInput>(
-    presetTargetSnapshotId ? { snapshotId: presetTargetSnapshotId } : {}
-  );
+  const [baseSnapId, setBaseSnapId] = useState(presetBaseSnapshotId ?? '');
+  const [targetSnapId, setTargetSnapId] = useState(presetTargetSnapshotId ?? '');
+  const [basePane, setBasePane] = useState<EditablePaneState | null>(null);
+  const [targetPane, setTargetPane] = useState<EditablePaneState | null>(null);
 
+  const [activeTab, setActiveTab] = useState<CompareTab>('source');
   const [report, setReport] = useState<DiffReport | null>(null);
   const [standaloneEq, setStandaloneEq] = useState<EquivalenceResult | null>(null);
   const [filter, setFilter] = useState<DiffFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [exportStatus, setExportStatus] = useState<string | null>(null);
-  const [teamsMessage, setTeamsMessage] = useState<string | null>(null);
-  const [copiedTeams, setCopiedTeams] = useState(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
-  useEffect(() => {
+  const refreshHistory = useCallback(() => {
     backend
       .listHistory()
       .then(setHistory)
@@ -75,34 +99,64 @@ export function ComparePage({
   }, []);
 
   useEffect(() => {
-    if (presetBaseSnapshotId) {
-      setBaseSource({ snapshotId: presetBaseSnapshotId });
+    refreshHistory();
+  }, [refreshHistory]);
+
+  const loadIntoSide = useCallback(async (side: 'base' | 'target', src: SpecSourceInput) => {
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const loaded = await backend.loadSpecContent(src);
+      const nextPane: EditablePaneState = {
+        fileName: loaded.fileName,
+        format: loaded.format,
+        content: loaded.rawContent,
+        originalContent: loaded.rawContent,
+      };
+      if (side === 'base') {
+        setBasePane(nextPane);
+        setBaseSnapId(src.snapshotId ?? '');
+      } else {
+        setTargetPane(nextPane);
+        setTargetSnapId(src.snapshotId ?? '');
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : `Failed to load ${side} specification`);
     }
-  }, [presetBaseSnapshotId]);
+  }, []);
+
+  useEffect(() => {
+    if (presetBaseSnapshotId) {
+      void loadIntoSide('base', { snapshotId: presetBaseSnapshotId });
+    }
+  }, [presetBaseSnapshotId, loadIntoSide]);
 
   useEffect(() => {
     if (presetTargetSnapshotId) {
-      setTargetSource({ snapshotId: presetTargetSnapshotId });
+      void loadIntoSide('target', { snapshotId: presetTargetSnapshotId });
     }
-  }, [presetTargetSnapshotId]);
+  }, [presetTargetSnapshotId, loadIntoSide]);
 
-  const canCompare = isSourceReady(baseSource) && isSourceReady(targetSource);
+  const canCompare = Boolean(basePane && targetPane);
 
-  const handleSwap = () => {
-    setBaseSource(targetSource);
-    setTargetSource(baseSource);
-    setReport(null);
-    setStandaloneEq(null);
+  const buildLiveRequest = (): CompareRequest | null => {
+    if (!basePane || !targetPane) return null;
+    return {
+      base: { fileName: basePane.fileName, rawContent: basePane.content },
+      target: { fileName: targetPane.fileName, rawContent: targetPane.content },
+    };
   };
 
-  const handleRunCompare = async () => {
-    if (!canCompare) return;
+  const handleRunCompare = async (switchToSemantic = true) => {
+    const req = buildLiveRequest();
+    if (!req) return;
     setIsLoading(true);
     setErrorMsg(null);
     setStandaloneEq(null);
     try {
-      const diff = await backend.compareSpecs({ base: baseSource, target: targetSource });
+      const diff = await backend.compareSpecs(req);
       setReport(diff);
+      if (switchToSemantic) setActiveTab('semantic');
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Comparison failed');
     } finally {
@@ -111,11 +165,12 @@ export function ComparePage({
   };
 
   const handleCheckEquivalence = async () => {
-    if (!canCompare) return;
+    const req = buildLiveRequest();
+    if (!req) return;
     setIsLoading(true);
     setErrorMsg(null);
     try {
-      const eq = await backend.checkEquivalence({ base: baseSource, target: targetSource });
+      const eq = await backend.checkEquivalence(req);
       setStandaloneEq(eq);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Equivalence check failed');
@@ -124,38 +179,53 @@ export function ComparePage({
     }
   };
 
-  const handleExport = async (format: 'md' | 'html') => {
+  const handleSwap = () => {
+    setBasePane(targetPane);
+    setTargetPane(basePane);
+    setBaseSnapId(targetSnapId);
+    setTargetSnapId(baseSnapId);
+    setReport(null);
+    setStandaloneEq(null);
+  };
+
+  const handleSaveAsSide = async (side: 'base' | 'target') => {
+    const pane = side === 'base' ? basePane : targetPane;
+    if (!pane) return;
     setErrorMsg(null);
-    setExportStatus(null);
     try {
-      const req: CompareRequest = { base: baseSource, target: targetSource };
-      const savedPath = await backend.exportReport(req, format);
+      const savedPath = await backend.saveSpecFile(pane.fileName, pane.content);
       if (savedPath) {
-        setExportStatus(`Saved ${format.toUpperCase()} report to ${savedPath}`);
+        setStatusMsg(`Saved ${side} specification to ${savedPath}`);
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : `Failed to export ${format} report`);
+      setErrorMsg(err instanceof Error ? err.message : 'Save As failed');
     }
   };
 
-  const handleOpenTeamsAnnouncement = async () => {
+  const handleSaveSnapshotSide = async (side: 'base' | 'target') => {
+    const pane = side === 'base' ? basePane : targetPane;
+    if (!pane) return;
+    setIsLoading(true);
     setErrorMsg(null);
-    setCopiedTeams(false);
     try {
-      const msg = await backend.generateTeamsAnnouncement({
-        base: baseSource,
-        target: targetSource,
-      });
-      setTeamsMessage(msg);
+      const res = await backend.validateRaw(pane.fileName, pane.content);
+      const cleanPane: EditablePaneState = { ...pane, originalContent: pane.content };
+      if (side === 'base') {
+        setBasePane(cleanPane);
+        if (res.snapshotId) setBaseSnapId(res.snapshotId);
+      } else {
+        setTargetPane(cleanPane);
+        if (res.snapshotId) setTargetSnapId(res.snapshotId);
+      }
+      refreshHistory();
+      setStatusMsg(
+        `Saved ${pane.fileName} as a new Version History snapshot (${res.valid ? 'Valid' : `${res.summary.errorCount} error(s)`}).`
+      );
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'Failed to build Teams announcement');
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to save snapshot');
+    } finally {
+      setIsLoading(false);
     }
-  };
-
-  const handleCopyTeams = async () => {
-    if (!teamsMessage) return;
-    await navigator.clipboard.writeText(teamsMessage);
-    setCopiedTeams(true);
   };
 
   const activeEquivalence = standaloneEq ?? report?.equivalence ?? null;
@@ -167,126 +237,160 @@ export function ComparePage({
       if (filter === 'breaking' && !ep.breaking) return false;
       if (filter !== 'all' && filter !== 'breaking' && ep.changeType !== filter) return false;
       if (!q) return true;
-      const inEndpoint =
+      return (
         ep.path.toLowerCase().includes(q) ||
         ep.method.toLowerCase().includes(q) ||
-        (ep.operationId?.toLowerCase().includes(q) ?? false);
-      const inSchemas =
-        ep.schemaChanges?.some(
+        (ep.operationId?.toLowerCase().includes(q) ?? false) ||
+        (ep.schemaChanges?.some(
           (sc) =>
             sc.target.toLowerCase().includes(q) || (sc.reason?.toLowerCase().includes(q) ?? false)
-        ) ?? false;
-      return inEndpoint || inSchemas;
+        ) ??
+          false)
+      );
     });
   }, [report, filter, searchQuery]);
 
+  const liveRequest = buildLiveRequest();
+
   return (
-    <div className="max-w-6xl mx-auto space-y-5">
+    <div className="space-y-5">
       <section
         aria-label="Specification Selectors"
-        className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4"
+        className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-4"
       >
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <label
-                htmlFor="base-history-select"
-                className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
-              >
-                Base Specification (Old)
-              </label>
-              <span className="text-xs font-mono text-teal-600 dark:text-teal-400 truncate max-w-[240px]">
-                {describeSource(baseSource, history)}
-              </span>
-            </div>
+          <SpecSelectorCard
+            roleLabel="Base Specification (Old)"
+            selectId="base-history-select"
+            selectedSnapshotId={baseSnapId}
+            pane={basePane}
+            history={history}
+            disabled={isLoading}
+            onSelectSnapshot={(id) =>
+              id ? void loadIntoSide('base', { snapshotId: id }) : setBasePane(null)
+            }
+            onSelectFilePath={(filePath) => void loadIntoSide('base', { filePath })}
+            onLoadRawFile={(fileName, rawContent) =>
+              setBasePane({
+                fileName,
+                format: detectFormat(fileName, rawContent),
+                content: rawContent,
+                originalContent: rawContent,
+              })
+            }
+            onCreateSample={() => {
+              const raw = STARTER_SPEC('1.0.0');
+              setBaseSnapId('');
+              setBasePane({
+                fileName: 'sample-v1.yaml',
+                format: 'yaml',
+                content: raw,
+                originalContent: raw,
+              });
+            }}
+            onClear={() => {
+              setBaseSnapId('');
+              setBasePane(null);
+            }}
+            onError={setErrorMsg}
+          />
 
-            {history.length > 0 && (
-              <select
-                id="base-history-select"
-                value={baseSource.snapshotId ?? ''}
-                onChange={(e) =>
-                  setBaseSource(e.target.value ? { snapshotId: e.target.value } : {})
-                }
-                className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs"
-              >
-                <option value="">Select from local history...</option>
-                {history.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.title} ({item.version || 'unversioned'}) — {item.fileName}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            <FileDropZone
-              compact
-              label="Drop Base YAML/JSON"
-              disabled={isLoading}
-              onNativeFilePathSelected={(filePath) => setBaseSource({ filePath })}
-              onRawFileLoaded={(fileName, rawContent) => setBaseSource({ fileName, rawContent })}
-              onError={setErrorMsg}
-            />
-          </div>
-
-          <div className="space-y-2.5">
-            <div className="flex items-center justify-between">
-              <label
-                htmlFor="target-history-select"
-                className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
-              >
-                Target Specification (New)
-              </label>
-              <span className="text-xs font-mono text-teal-600 dark:text-teal-400 truncate max-w-[240px]">
-                {describeSource(targetSource, history)}
-              </span>
-            </div>
-
-            {history.length > 0 && (
-              <select
-                id="target-history-select"
-                value={targetSource.snapshotId ?? ''}
-                onChange={(e) =>
-                  setTargetSource(e.target.value ? { snapshotId: e.target.value } : {})
-                }
-                className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 px-3 py-1.5 text-xs"
-              >
-                <option value="">Select from local history...</option>
-                {history.map((item) => (
-                  <option key={item.id} value={item.id}>
-                    {item.title} ({item.version || 'unversioned'}) — {item.fileName}
-                  </option>
-                ))}
-              </select>
-            )}
-
-            <FileDropZone
-              compact
-              label="Drop Target YAML/JSON"
-              disabled={isLoading}
-              onNativeFilePathSelected={(filePath) => setTargetSource({ filePath })}
-              onRawFileLoaded={(fileName, rawContent) => setTargetSource({ fileName, rawContent })}
-              onError={setErrorMsg}
-            />
-          </div>
+          <SpecSelectorCard
+            roleLabel="Target Specification (New)"
+            selectId="target-history-select"
+            selectedSnapshotId={targetSnapId}
+            pane={targetPane}
+            history={history}
+            disabled={isLoading}
+            onSelectSnapshot={(id) =>
+              id ? void loadIntoSide('target', { snapshotId: id }) : setTargetPane(null)
+            }
+            onSelectFilePath={(filePath) => void loadIntoSide('target', { filePath })}
+            onLoadRawFile={(fileName, rawContent) =>
+              setTargetPane({
+                fileName,
+                format: detectFormat(fileName, rawContent),
+                content: rawContent,
+                originalContent: rawContent,
+              })
+            }
+            onCreateSample={() => {
+              const raw = STARTER_SPEC('2.0.0');
+              setTargetSnapId('');
+              setTargetPane({
+                fileName: 'sample-v2.yaml',
+                format: 'yaml',
+                content: raw,
+                originalContent: raw,
+              });
+            }}
+            onClear={() => {
+              setTargetSnapId('');
+              setTargetPane(null);
+            }}
+            onError={setErrorMsg}
+          />
         </div>
 
-        <div className="pt-2 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={handleSwap}
-            disabled={isLoading}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-slate-200 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300"
-          >
-            <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
-            Swap Base & Target
-          </button>
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-2 flex-wrap">
+            <button
+              type="button"
+              onClick={handleSwap}
+              disabled={isLoading || (!basePane && !targetPane)}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+            >
+              <ArrowLeftRight className="h-3.5 w-3.5" aria-hidden="true" />
+              Swap Base & Target
+            </button>
+
+            {canCompare && (
+              <div
+                role="tablist"
+                aria-label="Comparison View Mode"
+                className="inline-flex rounded-md border border-slate-300 dark:border-slate-700 overflow-hidden"
+              >
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'source'}
+                  onClick={() => setActiveTab('source')}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
+                    activeTab === 'source'
+                      ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <Code2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  Source Side-by-Side
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === 'semantic'}
+                  onClick={() => {
+                    setActiveTab('semantic');
+                    if (!report) void handleRunCompare(true);
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium border-l border-slate-300 dark:border-slate-700 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
+                    activeTab === 'semantic'
+                      ? 'bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900'
+                      : 'bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
+                  Semantic API Diff
+                </button>
+              </div>
+            )}
+          </div>
 
           <div className="flex items-center gap-2.5 flex-wrap">
             <button
               type="button"
               disabled={!canCompare || isLoading}
               onClick={() => void handleCheckEquivalence()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-medium border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 text-slate-800 dark:text-slate-200"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-md text-xs font-medium border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
             >
               <Equal className="h-3.5 w-3.5" aria-hidden="true" />
               Check YAML ↔ JSON Equivalence
@@ -295,11 +399,11 @@ export function ComparePage({
             <button
               type="button"
               disabled={!canCompare || isLoading}
-              onClick={() => void handleRunCompare()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-medium bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white"
+              onClick={() => void handleRunCompare(true)}
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md text-xs font-medium bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
             >
               <GitCompareArrows className="h-3.5 w-3.5" aria-hidden="true" />
-              {isLoading ? 'Comparing...' : 'Compare Specifications'}
+              {isLoading ? 'Comparing...' : 'Run Semantic Compare'}
             </button>
           </div>
         </div>
@@ -308,9 +412,18 @@ export function ComparePage({
       {errorMsg && (
         <div
           role="alert"
-          className="rounded-lg border border-rose-200 bg-rose-50 dark:border-rose-800/80 dark:bg-rose-950/50 p-4 text-xs text-rose-700 dark:text-rose-300"
+          className="rounded-lg border border-rose-200 bg-rose-50 dark:border-rose-800/80 dark:bg-rose-950/50 p-3.5 text-xs text-rose-800 dark:text-rose-200"
         >
           {errorMsg}
+        </div>
+      )}
+
+      {statusMsg && (
+        <div
+          role="status"
+          className="rounded-lg border border-teal-200 bg-teal-50/80 dark:border-teal-800 dark:bg-teal-950/40 p-3.5 text-xs text-teal-900 dark:text-teal-200 font-mono"
+        >
+          {statusMsg}
         </div>
       )}
 
@@ -319,8 +432,8 @@ export function ComparePage({
           role="status"
           className={`rounded-lg border p-4 flex items-start gap-3 ${
             activeEquivalence.equal
-              ? 'border-emerald-200 bg-emerald-50/80 text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
-              : 'border-amber-200 bg-amber-50/80 text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200'
+              ? 'border-emerald-200 bg-emerald-50/80 text-emerald-950 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200'
+              : 'border-amber-200 bg-amber-50/80 text-amber-950 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200'
           }`}
         >
           {activeEquivalence.equal ? (
@@ -335,7 +448,7 @@ export function ComparePage({
                 : 'Specifications Differ'}
             </p>
             <p>{activeEquivalence.summary}</p>
-            <p className="font-mono text-[11px] opacity-80">
+            <p className="font-mono opacity-80">
               Base ({activeEquivalence.baseFormat.toUpperCase()}):{' '}
               {activeEquivalence.baseHash.slice(0, 16)} • Target (
               {activeEquivalence.targetFormat.toUpperCase()}):{' '}
@@ -345,131 +458,80 @@ export function ComparePage({
         </div>
       )}
 
-      {report && (
+      {!canCompare && (
+        <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center">
+          <Code2 className="mx-auto h-9 w-9 text-slate-400" aria-hidden="true" />
+          <h2 className="mt-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
+            Select Base and Target specifications above
+          </h2>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-lg mx-auto">
+            Load two YAML or JSON files (or click &ldquo;New Starter YAML&rdquo;) to view and edit their contents side by side in CodeMirror, inspect line-level diffs, and detect breaking OpenAPI changes.
+          </p>
+        </div>
+      )}
+
+      {canCompare && activeTab === 'source' && basePane && targetPane && (
+        <SideBySideSourceEditor
+          base={basePane}
+          target={targetPane}
+          isBusy={isLoading}
+          onBaseChange={(content) => setBasePane((prev) => (prev ? { ...prev, content } : null))}
+          onTargetChange={(content) =>
+            setTargetPane((prev) => (prev ? { ...prev, content } : null))
+          }
+          onRevertSide={(side) => {
+            if (side === 'base') {
+              setBasePane((prev) => (prev ? { ...prev, content: prev.originalContent } : null));
+            } else {
+              setTargetPane((prev) => (prev ? { ...prev, content: prev.originalContent } : null));
+            }
+          }}
+          onSaveAsSide={(side) => void handleSaveAsSide(side)}
+          onSaveSnapshotSide={(side) => void handleSaveSnapshotSide(side)}
+          onRecompare={() => void handleRunCompare(false)}
+        />
+      )}
+
+      {canCompare && activeTab === 'semantic' && report && liveRequest && (
         <div className="space-y-4">
           <section
             aria-label="Comparison Overview"
             className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5 space-y-4"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                  {report.base.title} ({report.base.version || 'base'}) → {report.target.title} (
-                  {report.target.version || 'target'})
-                </h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 font-mono mt-0.5">
-                  {report.base.fileName} vs {report.target.fileName}
-                </p>
-              </div>
-
-              <div className="flex items-center gap-2 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => void handleExport('md')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  Export MD
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleExport('html')}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800"
-                >
-                  <Download className="h-3.5 w-3.5" aria-hidden="true" />
-                  Export HTML
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void handleOpenTeamsAnnouncement()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium bg-teal-600 hover:bg-teal-700 text-white"
-                >
-                  <MessageSquareShare className="h-3.5 w-3.5" aria-hidden="true" />
-                  Teams Announcement
-                </button>
-              </div>
-            </div>
-
-            {exportStatus && (
-              <p
-                role="status"
-                className="text-xs text-emerald-700 dark:text-emerald-300 bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 rounded px-3 py-2 font-mono"
-              >
-                {exportStatus}
-              </p>
-            )}
-
-            {teamsMessage && (
-              <div className="rounded-md border border-teal-200 dark:border-teal-800 bg-slate-50 dark:bg-slate-950 p-3.5 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
-                    Microsoft Teams Announcement (Ready to Paste)
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => void handleCopyTeams()}
-                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded text-xs font-medium bg-teal-600 hover:bg-teal-700 text-white"
-                    >
-                      {copiedTeams ? (
-                        <>
-                          <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                          Copied
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="h-3.5 w-3.5" aria-hidden="true" />
-                          Copy Text
-                        </>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      aria-label="Close Teams announcement preview"
-                      onClick={() => setTeamsMessage(null)}
-                      className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 text-slate-500"
-                    >
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-                <pre className="text-xs font-mono whitespace-pre-wrap text-slate-700 dark:text-slate-300 max-h-56 overflow-y-auto">
-                  {teamsMessage}
-                </pre>
-              </div>
-            )}
+            <CompareReportToolbar
+              request={liveRequest}
+              report={report}
+              onStatus={setStatusMsg}
+              onError={setErrorMsg}
+            />
 
             <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
               <div className="rounded-md bg-rose-50/70 dark:bg-rose-950/30 border border-rose-200/70 dark:border-rose-900/60 px-3 py-2">
-                <span className="text-[11px] text-rose-700 dark:text-rose-300">
-                  Breaking Changes
-                </span>
+                <span className="text-xs text-rose-700 dark:text-rose-300">Breaking Changes</span>
                 <p className="text-lg font-semibold text-rose-700 dark:text-rose-300">
                   {report.counts.breakingChanges}
                 </p>
               </div>
               <div className="rounded-md bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-900/60 px-3 py-2">
-                <span className="text-[11px] text-emerald-700 dark:text-emerald-300">Added</span>
+                <span className="text-xs text-emerald-700 dark:text-emerald-300">Added</span>
                 <p className="text-lg font-semibold text-emerald-700 dark:text-emerald-300">
                   {report.counts.addedEndpoints}
                 </p>
               </div>
               <div className="rounded-md bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-900/60 px-3 py-2">
-                <span className="text-[11px] text-amber-800 dark:text-amber-300">Modified</span>
+                <span className="text-xs text-amber-800 dark:text-amber-300">Modified</span>
                 <p className="text-lg font-semibold text-amber-800 dark:text-amber-300">
                   {report.counts.modifiedEndpoints}
                 </p>
               </div>
               <div className="rounded-md bg-rose-50/50 dark:bg-rose-950/20 border border-slate-200 dark:border-slate-800 px-3 py-2">
-                <span className="text-[11px] text-slate-600 dark:text-slate-400">Removed</span>
+                <span className="text-xs text-slate-600 dark:text-slate-400">Removed</span>
                 <p className="text-lg font-semibold text-rose-600 dark:text-rose-400">
                   {report.counts.removedEndpoints}
                 </p>
               </div>
               <div className="rounded-md bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Schema Diffs
-                </span>
+                <span className="text-xs text-slate-500 dark:text-slate-400">Schema Diffs</span>
                 <p className="text-lg font-semibold text-slate-900 dark:text-slate-100">
                   {report.counts.schemaChanges}
                 </p>
@@ -492,10 +554,10 @@ export function ComparePage({
                   key={item.id}
                   type="button"
                   onClick={() => setFilter(item.id)}
-                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
+                  className={`px-2.5 py-1 rounded text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
                     filter === item.id
                       ? 'bg-teal-600 text-white'
-                      : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
+                      : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800'
                   }`}
                 >
                   {item.label}
@@ -514,7 +576,7 @@ export function ComparePage({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search endpoints or schema fields..."
                 aria-label="Search changed endpoints"
-                className="pl-8 pr-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                className="pl-8 pr-3 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs w-full sm:w-64 focus:outline-none focus:ring-2 focus:ring-teal-500"
               />
             </div>
           </div>

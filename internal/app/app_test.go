@@ -25,6 +25,10 @@ func (s stubDialogs) SaveReportFile(_ context.Context, _, _ string) (string, err
 	return s.savePath, nil
 }
 
+func (s stubDialogs) SaveSpecFile(_ context.Context, _, _ string) (string, error) {
+	return s.savePath, nil
+}
+
 func TestAppSettingsRoundTrip(t *testing.T) {
 	store, err := storage.Open(":memory:")
 	if err != nil {

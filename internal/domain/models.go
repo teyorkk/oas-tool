@@ -174,6 +174,34 @@ type CompareRequest struct {
 	Target SpecSourceInput `json:"target"`
 }
 
+// SpecContent holds resolved raw text and metadata for viewing or editing in the source editor.
+type SpecContent struct {
+	SnapshotID string     `json:"snapshotId,omitempty"`
+	FileName   string     `json:"fileName"`
+	FilePath   string     `json:"filePath,omitempty"`
+	Format     SpecFormat `json:"format"`
+	RawContent string     `json:"rawContent"`
+}
+
+// LineDiffStatus classifies a single row in a side-by-side raw text diff.
+type LineDiffStatus string
+
+const (
+	LineEqual    LineDiffStatus = "equal"
+	LineAdded    LineDiffStatus = "added"
+	LineRemoved  LineDiffStatus = "removed"
+	LineModified LineDiffStatus = "modified"
+)
+
+// LineDiffRow aligns one horizontal row of a side-by-side raw source comparison.
+type LineDiffRow struct {
+	LeftLine  int            `json:"leftLine,omitempty"`
+	RightLine int            `json:"rightLine,omitempty"`
+	LeftText  string         `json:"leftText"`
+	RightText string         `json:"rightText"`
+	Status    LineDiffStatus `json:"status"`
+}
+
 // CodegenRuleSettings controls individual frontend code-generation diagnostic checks.
 type CodegenRuleSettings struct {
 	RequireOperationID    bool `json:"requireOperationId"`

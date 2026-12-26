@@ -118,3 +118,28 @@ Full task details, acceptance criteria, file lists, and verification commands ar
 
 ## Open Questions
 - None blocking implementation. Note: When we reach Wails native GUI compilation (`wails build` / `wails dev`), Ubuntu 24.04 requires `libgtk-3-dev` and `libwebkit2gtk-4.1-dev` if not yet installed — per `SPEC.md` boundaries, we will ask before running any system `apt` command.
+
+---
+
+## Phase 6: Side-by-Side CodeMirror Editor, Inline Validation Editing & UI Polish (`feat/side-by-side-editor`)
+
+Reference spec: `SPEC-side-by-side-editor.md`
+
+### Architecture Decisions (Phase 6)
+- **CodeMirror 6 (`@codemirror/lang-yaml`, `@codemirror/lang-json`, `@codemirror/theme-one-dark`):** Lightweight, modular editor with YAML/JSON syntax highlighting, bracket matching, search, line numbers, and native dark/light theme switching (far smaller than Monaco).
+- **Safe Save-As & Immutable Snapshots:** Edits never silently overwrite original files on disk or mutate existing SQLite snapshot rows; saving always uses **Save As** (native dialog) or **Save as New Snapshot**.
+- **Pure-Go Side-by-Side Line Differ (`internal/differ/linediff.go`):** Produces aligned `LineDiffRow` entries (`equal`, `added`, `removed`, `modified`) using LCS diffing so side-by-side diff highlighting stays fast and deterministic in Go.
+- **UI Polish Pass (`frontend-ui-engineering`):** Upgrade split-pane viewport usage, consistent button/toolbar density, accessible `aria-label`/focus rings, crisp border hierarchy, and non-color status cues (icons + labels) in both dark and light themes.
+
+### Task List (Phase 6)
+- [x] Task 15: Add `SpecContent` and `LineDiffRow` domain types + pure-Go line differ (`internal/differ/linediff.go`)
+- [x] Task 16: Add `LoadSpecContent`, `ComputeLineDiff`, and `SaveSpecFile` (Save As) Wails RPCs + `main.go` dialog filter
+- [x] Task 17: Install CodeMirror 6 packages and build reusable `CodeSpecEditor.tsx` & `SideBySideSourceEditor.tsx`
+- [x] Task 18: Integrate **Source Side-by-Side** tab & Save As/Snapshot actions into `Compare.tsx`
+- [x] Task 19: Integrate live CodeMirror editor into `Validate.tsx` (fix syntax errors inline + re-validate + Save As)
+- [x] Task 20: UI polish pass across `App.tsx`, `Compare.tsx`, `Validate.tsx`, full verification, merge & tag `v0.2.0`
+
+### Checkpoint 6: Complete (Phase 6)
+- [x] `go test ./internal/... -race -cover` passes
+- [x] `cd frontend && npm run build` passes cleanly
+- [x] Side-by-side diff, CodeMirror YAML/JSON editing, Save As, Save Snapshot, Validate inline editing, and UI polish verified

@@ -2,8 +2,25 @@ export type SpecFormat = 'yaml' | 'json';
 export type Severity = 'error' | 'warning' | 'info';
 export type IssueCategory = 'syntax' | 'openapi' | 'codegen';
 export type ChangeType = 'added' | 'removed' | 'modified';
+export type LineDiffStatus = 'equal' | 'added' | 'removed' | 'modified';
 
 export type NavPage = 'dashboard' | 'compare' | 'validate' | 'history' | 'settings';
+
+export interface SpecContent {
+  snapshotId?: string;
+  fileName: string;
+  filePath?: string;
+  format: SpecFormat;
+  rawContent: string;
+}
+
+export interface LineDiffRow {
+  leftLine?: number;
+  rightLine?: number;
+  leftText: string;
+  rightText: string;
+  status: LineDiffStatus;
+}
 
 export interface Issue {
   severity: Severity;

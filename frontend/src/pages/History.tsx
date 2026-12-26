@@ -79,7 +79,7 @@ export function HistoryPage({
   }, [items, searchQuery]);
 
   return (
-    <div className="max-w-6xl mx-auto space-y-4">
+    <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -98,7 +98,7 @@ export function HistoryPage({
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search title, file, version, hash..."
             aria-label="Search version history"
-            className="pl-8 pr-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-xs w-full sm:w-72 focus:outline-none focus:ring-2 focus:ring-teal-500"
+            className="pl-8 pr-3 py-1.5 rounded-md border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs w-full sm:w-72 focus:outline-none focus:ring-2 focus:ring-teal-500"
           />
         </div>
       </div>
