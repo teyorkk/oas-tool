@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { basicSetup } from 'codemirror';
-import { Compartment, EditorState } from '@codemirror/state';
-import { EditorView, keymap } from '@codemirror/view';
+import { Compartment, EditorState, RangeSetBuilder } from '@codemirror/state';
+import { Decoration, type DecorationSet, EditorView, keymap } from '@codemirror/view';
 import { json } from '@codemirror/lang-json';
 import { yaml } from '@codemirror/lang-yaml';
 import { oneDark } from '@codemirror/theme-one-dark';
@@ -14,10 +14,27 @@ interface CodeSpecEditorProps {
   onSubmitShortcut?: () => void;
   readOnly?: boolean;
   wordWrap?: boolean;
+  errorLines?: number[];
   jumpToLine?: number;
   jumpRevision?: number;
   minHeightClass?: string;
   ariaLabel: string;
+}
+
+const errorLineDecoration = Decoration.line({
+  attributes: { class: 'cm-oas-error-line' },
+});
+
+function buildErrorLineDecorations(docLines: number, doc: EditorState['doc'], errorLines: number[]): DecorationSet {
+  const builder = new RangeSetBuilder<Decoration>();
+  const uniqueSorted = Array.from(
+    new Set(errorLines.filter((n) => Number.isInteger(n) && n >= 1 && n <= docLines))
+  ).sort((a, b) => a - b);
+  for (const lineNum of uniqueSorted) {
+    const line = doc.line(lineNum);
+    builder.add(line.from, line.from, errorLineDecoration);
+  }
+  return builder.finish();
 }
 
 const baseStructureTheme = EditorView.theme({
@@ -33,6 +50,10 @@ const baseStructureTheme = EditorView.theme({
   },
   '.cm-gutters': {
     borderRight: '1px solid rgba(148, 163, 184, 0.2)',
+  },
+  '.cm-oas-error-line': {
+    backgroundColor: 'rgba(244, 63, 94, 0.16) !important',
+    boxShadow: 'inset 3px 0 0 #f43f5e',
   },
 });
 
@@ -64,6 +85,7 @@ export function CodeSpecEditor({
   onSubmitShortcut,
   readOnly = false,
   wordWrap = false,
+  errorLines = [],
   jumpToLine,
   jumpRevision = 0,
   minHeightClass = 'h-[480px]',
@@ -78,6 +100,7 @@ export function CodeSpecEditor({
   const themeCompartment = useRef(new Compartment());
   const wrapCompartment = useRef(new Compartment());
   const readOnlyCompartment = useRef(new Compartment());
+  const errorLineCompartment = useRef(new Compartment());
 
   const [isDark, setIsDark] = useState(() =>
     document.documentElement.classList.contains('dark')
@@ -119,6 +142,7 @@ export function CodeSpecEditor({
         themeCompartment.current.of(isDark ? oneDark : lightSurfaceTheme),
         wrapCompartment.current.of(wordWrap ? EditorView.lineWrapping : []),
         readOnlyCompartment.current.of(EditorState.readOnly.of(readOnly)),
+        errorLineCompartment.current.of([]),
         EditorView.updateListener.of((update) => {
           if (update.docChanged) {
             onChangeRef.current?.(update.state.doc.toString());
@@ -175,6 +199,22 @@ export function CodeSpecEditor({
       effects: readOnlyCompartment.current.reconfigure(EditorState.readOnly.of(readOnly)),
     });
   }, [readOnly]);
+
+  const errorLinesKey = errorLines.join(',');
+  useEffect(() => {
+    const view = viewRef.current;
+    if (!view) return;
+    const decos =
+      errorLines.length > 0
+        ? EditorView.decorations.of(
+            buildErrorLineDecorations(view.state.doc.lines, view.state.doc, errorLines)
+          )
+        : [];
+    view.dispatch({
+      effects: errorLineCompartment.current.reconfigure(decos),
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [errorLinesKey, value]);
 
   useEffect(() => {
     const view = viewRef.current;

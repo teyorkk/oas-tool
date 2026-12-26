@@ -24,6 +24,8 @@ interface WailsAppBridge {
   LoadSpecContent(src: SpecSourceInput): Promise<SpecContent>;
   ComputeLineDiff(baseRaw: string, targetRaw: string): Promise<LineDiffRow[]>;
   SaveSpecFile(suggestedFileName: string, rawContent: string): Promise<string>;
+  ConvertSpecFormat(fileName: string, rawContent: string, targetFormat: string): Promise<SpecContent>;
+  ValidatePreview(fileName: string, rawContent: string): Promise<ValidationResult>;
   ExportReport(req: CompareRequest, format: string): Promise<string>;
   GenerateTeamsAnnouncement(req: CompareRequest): Promise<string>;
   ListHistory(): Promise<SpecSummary[]>;
@@ -182,6 +184,22 @@ export const backend = {
     anchor.click();
     URL.revokeObjectURL(url);
     return suggestedFileName || 'openapi-spec.yaml';
+  },
+
+  async convertSpecFormat(
+    fileName: string,
+    rawContent: string,
+    targetFormat: 'yaml' | 'json'
+  ): Promise<SpecContent> {
+    const bridge = getBridge();
+    if (!bridge) throw new Error('Wails backend is not attached.');
+    return bridge.ConvertSpecFormat(fileName, rawContent, targetFormat);
+  },
+
+  async validatePreview(fileName: string, rawContent: string): Promise<ValidationResult> {
+    const bridge = getBridge();
+    if (!bridge) throw new Error('Wails backend is not attached.');
+    return bridge.ValidatePreview(fileName, rawContent);
   },
 
   async exportReport(req: CompareRequest, format: 'md' | 'html'): Promise<string> {

@@ -24,6 +24,7 @@ import type {
   SpecFormat,
   SpecSourceInput,
   SpecSummary,
+  ValidationResult,
 } from '../types/domain';
 
 type DiffFilter = 'all' | 'breaking' | ChangeType;
@@ -84,6 +85,8 @@ export function ComparePage({
 
   const [activeTab, setActiveTab] = useState<CompareTab>('source');
   const [report, setReport] = useState<DiffReport | null>(null);
+  const [baseValidation, setBaseValidation] = useState<ValidationResult | null>(null);
+  const [targetValidation, setTargetValidation] = useState<ValidationResult | null>(null);
   const [standaloneEq, setStandaloneEq] = useState<EquivalenceResult | null>(null);
   const [filter, setFilter] = useState<DiffFilter>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -101,6 +104,52 @@ export function ComparePage({
   useEffect(() => {
     refreshHistory();
   }, [refreshHistory]);
+
+  // Live debounced read-only validation for Base pane (never writes to SQLite history).
+  useEffect(() => {
+    if (!basePane) {
+      setBaseValidation(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      backend
+        .validatePreview(basePane.fileName, basePane.content)
+        .then((res) => {
+          if (!cancelled) setBaseValidation(res);
+        })
+        .catch(() => {
+          if (!cancelled) setBaseValidation(null);
+        });
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [basePane?.fileName, basePane?.content]);
+
+  // Live debounced read-only validation for Target pane (never writes to SQLite history).
+  useEffect(() => {
+    if (!targetPane) {
+      setTargetValidation(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      backend
+        .validatePreview(targetPane.fileName, targetPane.content)
+        .then((res) => {
+          if (!cancelled) setTargetValidation(res);
+        })
+        .catch(() => {
+          if (!cancelled) setTargetValidation(null);
+        });
+    }, 350);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [targetPane?.fileName, targetPane?.content]);
 
   const loadIntoSide = useCallback(async (side: 'base' | 'target', src: SpecSourceInput) => {
     setErrorMsg(null);
@@ -199,6 +248,33 @@ export function ComparePage({
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Save As failed');
+    }
+  };
+
+  const handleConvertSide = async (side: 'base' | 'target') => {
+    const pane = side === 'base' ? basePane : targetPane;
+    if (!pane) return;
+    const targetFormat: SpecFormat = pane.format === 'yaml' ? 'json' : 'yaml';
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const converted = await backend.convertSpecFormat(pane.fileName, pane.content, targetFormat);
+      const nextPane: EditablePaneState = {
+        ...pane,
+        fileName: converted.fileName,
+        format: converted.format,
+        content: converted.rawContent,
+      };
+      if (side === 'base') {
+        setBasePane(nextPane);
+      } else {
+        setTargetPane(nextPane);
+      }
+      setStatusMsg(
+        `Converted ${side} specification to ${converted.format.toUpperCase()} (${converted.fileName}).`
+      );
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : `Failed to convert ${side} specification`);
     }
   };
 
@@ -474,11 +550,14 @@ export function ComparePage({
         <SideBySideSourceEditor
           base={basePane}
           target={targetPane}
+          baseValidation={baseValidation}
+          targetValidation={targetValidation}
           isBusy={isLoading}
           onBaseChange={(content) => setBasePane((prev) => (prev ? { ...prev, content } : null))}
           onTargetChange={(content) =>
             setTargetPane((prev) => (prev ? { ...prev, content } : null))
           }
+          onConvertSide={(side) => void handleConvertSide(side)}
           onRevertSide={(side) => {
             if (side === 'base') {
               setBasePane((prev) => (prev ? { ...prev, content: prev.originalContent } : null));
