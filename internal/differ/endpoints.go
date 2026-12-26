@@ -206,17 +206,12 @@ func diffOperation(key endpointKey, baseEntry, targetEntry operationEntry) (doma
 	return ep, modified
 }
 
-var (
-	operationContractDiffer = func(_ operationEntry, _ operationEntry) []domain.SchemaChange { return nil }
-	endpointBreakingChecker = func(_ *domain.EndpointDiff, _, _ *openapi3.Operation) {}
-)
-
 func diffOperationContracts(baseEntry, targetEntry operationEntry) []domain.SchemaChange {
-	return operationContractDiffer(baseEntry, targetEntry)
+	return diffOperationSchemas(baseEntry, targetEntry)
 }
 
 func evaluateEndpointBreaking(ep *domain.EndpointDiff, bOp, tOp *openapi3.Operation) {
-	endpointBreakingChecker(ep, bOp, tOp)
+	classifyEndpointBreaking(ep, bOp, tOp)
 }
 
 func firstNonEmpty(a, b string) string {
