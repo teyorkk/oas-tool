@@ -157,11 +157,11 @@ Reference spec: `SPEC-convert-and-compare-errors.md`
 - **Tag-Gated Release CI:** `go-test` and `frontend-build` run on every push/PR to `main`; Linux + Windows Wails desktop binary builds and artifact uploads run only on `v*` tags to keep CI fast and lightweight.
 
 ### Task List (Phase 7)
-- [ ] Task 21: Implement pure-Go YAML↔JSON converter (`internal/parser/convert.go`) + `ConvertSpecFormat` & `ValidatePreview` RPCs
-- [ ] Task 22: Add `errorLines` highlight to `CodeSpecEditor` and live per-pane error strip + Convert buttons to `Compare` & `Validate`
-- [ ] Task 23: Add GitHub Actions workflow (`.github/workflows/ci.yml`), update `CHANGELOG.md` for `v0.3.0`, and verify tests & build
-- [ ] Task 24: Merge to `main`, tag `v0.3.0`, add remote `origin`, and push `main` + tags to `https://github.com/teyorkk/oas-tool.git`
+- [x] Task 21: Implement pure-Go YAML↔JSON converter (`internal/parser/convert.go`) + `ConvertSpecFormat` & `ValidatePreview` RPCs
+- [x] Task 22: Add `errorLines` highlight to `CodeSpecEditor` and live per-pane error strip + Convert buttons to `Compare` & `Validate`
+- [x] Task 23: Add GitHub Actions workflow (`.github/workflows/ci.yml`), update `CHANGELOG.md` for `v0.3.0`, and verify tests & build
+- [x] Task 24: Merge to `main`, tag `v0.3.0`, add remote `origin`, and push `main` + tags to `https://github.com/teyorkk/oas-tool.git`
 
 ### Checkpoint 7: Complete (Phase 7)
-- [ ] `go test ./internal/... -race -cover` and `cd frontend && npm run build` pass
-- [ ] `origin` remote added and `main` + tags pushed to GitHub
+- [x] `go test ./internal/... -race -cover` and `cd frontend && npm run build` pass
+- [x] `origin` remote added and `main` + tags pushed to GitHub
