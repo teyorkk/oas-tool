@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Database, Plug, RotateCcw, Trash2 } from 'lucide-react';
+import { Database, Minus, Plug, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { backend } from '../lib/backend';
+import {
+  ZOOM_DEFAULT,
+  ZOOM_MAX,
+  ZOOM_MIN,
+  ZOOM_STEP,
+  formatZoomPercent,
+  stepZoom,
+} from '../lib/zoom';
 import type { CodegenRuleSettings, Settings, StorageStats } from '../types/domain';
 
 interface SettingsPageProps {
   settings: Settings;
+  zoomLevel?: number;
+  onZoomChange?: (nextZoom: number) => void;
   onSettingsChange: (updated: Settings) => void;
   onHistoryCleared?: () => void;
   onEverythingCleared?: (resetSettings: Settings) => void;
@@ -58,6 +68,8 @@ const CODEGEN_RULE_DESCRIPTIONS: {
 
 export function SettingsPage({
   settings,
+  zoomLevel = ZOOM_DEFAULT,
+  onZoomChange,
   onSettingsChange,
   onHistoryCleared,
   onEverythingCleared,
@@ -216,6 +228,45 @@ export function SettingsPage({
                 {mode}
               </button>
             ))}
+          </div>
+        </div>
+
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between gap-4">
+          <div>
+            <span className="block text-xs font-medium text-slate-900 dark:text-slate-100">
+              Text &amp; Display Zoom
+            </span>
+            <span className="block text-xs text-slate-500 dark:text-slate-400">
+              Scale the interface and editor text (80%–150%). Shortcuts: Ctrl/Cmd +/−/0.
+            </span>
+          </div>
+          <div className="inline-flex items-center rounded-md border border-slate-200 dark:border-slate-700 overflow-hidden bg-slate-50 dark:bg-slate-950">
+            <button
+              type="button"
+              disabled={zoomLevel <= ZOOM_MIN}
+              onClick={() => onZoomChange?.(stepZoom(zoomLevel, -ZOOM_STEP))}
+              aria-label="Zoom out"
+              className="px-2.5 py-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-40 text-slate-700 dark:text-slate-200"
+            >
+              <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onZoomChange?.(ZOOM_DEFAULT)}
+              title="Reset zoom to 100%"
+              className="px-3 py-1.5 text-xs font-mono font-medium border-x border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-100 hover:bg-slate-200 dark:hover:bg-slate-800"
+            >
+              {formatZoomPercent(zoomLevel)}
+            </button>
+            <button
+              type="button"
+              disabled={zoomLevel >= ZOOM_MAX}
+              onClick={() => onZoomChange?.(stepZoom(zoomLevel, ZOOM_STEP))}
+              aria-label="Zoom in"
+              className="px-2.5 py-1.5 hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-40 text-slate-700 dark:text-slate-200"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
           </div>
         </div>
 

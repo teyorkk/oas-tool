@@ -903,3 +903,92 @@
 - `tasks/todo.md`
 
 **Estimated scope:** Small: 2 files
+
+---
+
+## Phase 11: Larger Window Size, Zoom In/Out Controls & PR Workflow (`feat/zoom-and-window-size`)
+
+## Task 35: Increase default window size and launch maximized
+
+**Description:** Update `main.go` to default to `1440×900` (`MinWidth: 1024`, `MinHeight: 680`) and `WindowStartState: options.Maximised`. Remove the `max-w-[1440px]` wrapper constraint in `frontend/src/App.tsx` so side-by-side editors use the full window width on larger screens.
+
+**Acceptance criteria:**
+- [x] Desktop window launches maximized with `1440×900` un-maximized fallback.
+- [x] Workspace fills full desktop width cleanly.
+
+**Verification:**
+- [x] Build succeeds: `go vet ./...`
+
+**Dependencies:** None
+
+**Files likely touched:**
+- `main.go`
+- `frontend/src/App.tsx`
+
+**Estimated scope:** Small: 2 files
+
+---
+
+## Task 36: Add `zoom.ts` helper and Vitest unit tests
+
+**Description:** Create `frontend/src/lib/zoom.ts` defining `ZOOM_MIN` (`0.8`), `ZOOM_MAX` (`1.5`), `ZOOM_STEP` (`0.1`), `clampZoom`, `loadZoomLevel`, `saveZoomLevel`, and `applyZoomLevel`. Add `frontend/src/lib/zoom.test.ts` testing clamping, stepping, formatting (`110%`), and persistence.
+
+**Acceptance criteria:**
+- [x] Zoom clamps cleanly between `80%` and `150%` and rounds floating-point drift cleanly (e.g. `1.0 + 0.1 + 0.1 === 1.2`).
+- [x] Unit tests pass in Vitest.
+
+**Verification:**
+- [x] Tests pass: `cd frontend && npm test`
+
+**Dependencies:** None
+
+**Files likely touched:**
+- `frontend/src/lib/zoom.ts`
+- `frontend/src/lib/zoom.test.ts`
+
+**Estimated scope:** Small: 2 files
+
+---
+
+## Task 37: Wire Zoom In / Out / Reset controls and keyboard shortcuts into UI
+
+**Description:** Update `frontend/src/App.tsx` to load/apply persisted zoom on mount, listen for `Ctrl/Cmd + =` / `+` / `-` / `0` keyboard shortcuts, and render a compact **`−` `100%` `+`** control in the sidebar footer. Add a matching **Display Zoom** control in `frontend/src/pages/Settings.tsx`.
+
+**Acceptance criteria:**
+- [x] Clicking `−` / `+` or pressing `Ctrl/Cmd + -` / `=` / `0` scales text & UI immediately and persists across reloads.
+- [x] Zoom indicator shows current percentage (e.g., `110%`) and resets to `100%` on click.
+
+**Verification:**
+- [x] Tests pass: `cd frontend && npm test`
+- [x] Build succeeds: `cd frontend && npm run build`
+
+**Dependencies:** Task 35, Task 36
+
+**Files likely touched:**
+- `frontend/src/App.tsx`
+- `frontend/src/pages/Settings.tsx`
+- `frontend/index.html`
+
+**Estimated scope:** Small: 3 files
+
+---
+
+## Task 38: Push feature branch and open PR to `main` via `gh` CLI
+
+**Description:** Update `CHANGELOG.md`, commit cleanly on `feat/zoom-and-window-size`, run full Go + frontend checks, push the branch to `origin`, and open a Pull Request to `main` using `gh pr create`.
+
+**Acceptance criteria:**
+- [x] `go test ./internal/... -race` and `cd frontend && npm test && npm run build` pass.
+- [x] PR is open on GitHub targeting `main` and its URL is returned to the user.
+
+**Verification:**
+- [x] Manual check: `gh pr view` shows the open PR and CI checks running
+
+**Dependencies:** Task 37
+
+**Files likely touched:**
+- `CHANGELOG.md`
+- `tasks/plan.md`
+- `tasks/todo.md`
+
+**Estimated scope:** Small: 3 files

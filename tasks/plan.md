@@ -218,3 +218,23 @@ Reference spec: `SPEC-cursor-tab-and-frontend-tests.md`
 ### Checkpoint 10: Complete (Phase 10)
 - [x] `cd frontend && npm test && npm run build` pass
 - [x] `main` and `v0.3.4` pushed to `origin`
+
+---
+
+## Phase 11: Larger Window Size, Zoom In/Out Controls & PR Workflow (`feat/zoom-and-window-size`)
+
+### Architecture Decisions (Phase 11)
+- **Larger Default Window (`main.go`):** Bump default window to `1440 × 900` (`MinWidth: 1024`, `MinHeight: 680`) and launch maximized (`options.Maximised`). Remove `max-w-[1440px]` in `App.tsx` so wide displays use full width.
+- **Zero-Schema-Change Zoom Control (`frontend/src/lib/zoom.ts`):** Persist zoom factor (`0.8`–`1.5`, step `0.1`, default `1.0`) in `localStorage` (`oas-guardian-zoom`) and apply it via `document.documentElement.style.zoom` (supported in both Windows WebView2 and Linux WebKit2GTK). No SQLite migration needed.
+- **Keyboard Shortcuts + Visible Controls:** Bind `Ctrl/Cmd + =`/`+` (zoom in), `Ctrl/Cmd + -` (zoom out), and `Ctrl/Cmd + 0` (reset), alongside compact **`−` `100%` `+`** buttons in both the sidebar footer and **Settings → Appearance**.
+- **GitHub Pull Request Workflow:** Push branch `feat/zoom-and-window-size` to `origin` and open a PR against `main` using `gh pr create` instead of pushing directly to `main`.
+
+### Task List (Phase 11)
+- [x] Task 35: Update `main.go` window size/maximized start state and widen `App.tsx` container
+- [x] Task 36: Add `frontend/src/lib/zoom.ts` helper + Vitest unit tests (`zoom.test.ts`)
+- [x] Task 37: Wire zoom controls & keyboard shortcuts into `App.tsx` and `Settings.tsx`
+- [x] Task 38: Verify tests + build, push branch, and open PR to `main` with `gh pr create`
+
+### Checkpoint 11: Complete (Phase 11)
+- [x] `cd frontend && npm test && npm run build` and `go test ./internal/... -race` pass
+- [x] Pull Request opened cleanly against `main` via `gh` CLI

@@ -14,6 +14,10 @@
           meta.content = saved;
         }
         document.documentElement.classList.toggle('dark', isDark);
+        var savedZoom = parseFloat(localStorage.getItem('oas-guardian-zoom') || '');
+        if (!isNaN(savedZoom) && savedZoom >= 0.8 && savedZoom <= 1.5 && savedZoom !== 1) {
+          document.documentElement.style.zoom = String(savedZoom);
+        }
       } catch (_e) {}
     </script>
     <title>OAS Guardian</title>
