@@ -202,3 +202,19 @@ Reference spec: `SPEC-editor-tab-and-layout-stability.md`
 - [x] `Tab` / `Shift+Tab` indent/dedent by 2 spaces in both Compare and Validate
 - [x] Zero vertical editor jump in Compare while typing
 - [x] Merged to `main`, tagged `v0.3.3`, and pushed to `origin`
+
+---
+
+## Phase 10: Cursor-Aware Tab Indentation & Frontend Unit Tests (`fix/cursor-tab-and-tests`)
+
+Reference spec: `SPEC-cursor-tab-and-frontend-tests.md`
+
+### Task List (Phase 10)
+- [ ] Task 31: Replace `indentWithTab` with cursor-aware `handleEditorTab` (2 spaces at cursor, `indentMore` on selection, `indentLess` on `Shift+Tab`)
+- [ ] Task 32: Configure Vitest + React Testing Library + `jsdom` and add unit tests (`CodeSpecEditor`, `SeverityBadge`, `SideBySideSourceEditor`, `backend`)
+- [ ] Task 33: Wire `npm test` into `.github/workflows/ci.yml` and update `CHANGELOG.md` (`v0.3.4`)
+- [ ] Task 34: Verify tests + build, merge to `main`, tag `v0.3.4`, and push to GitHub
+
+### Checkpoint 10: Complete (Phase 10)
+- [ ] `cd frontend && npm test && npm run build` pass
+- [ ] `main` and `v0.3.4` pushed to `origin`

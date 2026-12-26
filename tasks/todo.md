@@ -813,3 +813,93 @@
 - `tasks/todo.md`
 
 **Estimated scope:** Small: 3 files
+
+---
+
+## Phase 10: Cursor-Aware Tab Indentation & Frontend Unit Tests (`fix/cursor-tab-and-tests`)
+
+## Task 31: Implement cursor-aware `handleEditorTab` in CodeMirror
+
+**Description:** Replace bare `indentWithTab` in `frontend/src/components/CodeSpecEditor.tsx` with exported `handleEditorTab(view)` (inserts 2 spaces at cursor when all selections are empty; calls `indentMore` when text is selected) and bind `Shift-Tab` to `indentLess`.
+
+**Acceptance criteria:**
+- [ ] Cursor mid-line + `Tab` inserts `"  "` right at the cursor without shifting column 0.
+- [ ] Multi-line or non-empty selection + `Tab` indents selected lines by 2 spaces.
+- [ ] `Shift+Tab` dedents by 2 spaces.
+
+**Verification:**
+- [ ] Build succeeds: `cd frontend && npm run build`
+
+**Dependencies:** None
+
+**Files likely touched:**
+- `frontend/src/components/CodeSpecEditor.tsx`
+
+**Estimated scope:** XS: 1 file
+
+---
+
+## Task 32: Set up Vitest and add frontend unit tests
+
+**Description:** Install `vitest`, `jsdom`, `@testing-library/react`, and `@testing-library/jest-dom` as devDependencies. Add `frontend/vitest.config.ts`, `frontend/src/test/setup.ts`, `test` / `test:watch` scripts, and 4 focused test files (`CodeSpecEditor.test.ts`, `SeverityBadge.test.tsx`, `SideBySideSourceEditor.test.tsx`, `backend.test.ts`).
+
+**Acceptance criteria:**
+- [ ] `cd frontend && npm test` passes cleanly across all 4 test files.
+- [ ] `CodeSpecEditor.test.ts` proves mid-line `Tab` inserts 2 spaces at cursor against a real CodeMirror `EditorView`.
+
+**Verification:**
+- [ ] Tests pass: `cd frontend && npm test`
+
+**Dependencies:** Task 31
+
+**Files likely touched:**
+- `frontend/package.json`
+- `frontend/vitest.config.ts`
+- `frontend/src/test/setup.ts`
+- `frontend/src/components/CodeSpecEditor.test.ts`
+- `frontend/src/components/SeverityBadge.test.tsx`
+- `frontend/src/components/SideBySideSourceEditor.test.tsx`
+- `frontend/src/lib/backend.test.ts`
+
+**Estimated scope:** Medium: 7 small files
+
+---
+
+## Task 33: Add `npm test` to GitHub Actions CI and update changelog
+
+**Description:** Add `npm test` before `npm run build` in `.github/workflows/ci.yml` (`frontend-build` job) and update `CHANGELOG.md` for `v0.3.4`.
+
+**Acceptance criteria:**
+- [ ] `.github/workflows/ci.yml` validates cleanly as YAML and runs `npm test`.
+- [ ] `CHANGELOG.md` records `v0.3.4`.
+
+**Verification:**
+- [ ] Tests pass: `cd frontend && npm test && npm run build`
+
+**Dependencies:** Task 32
+
+**Files likely touched:**
+- `.github/workflows/ci.yml`
+- `CHANGELOG.md`
+
+**Estimated scope:** Small: 2 files
+
+---
+
+## Task 34: Merge, tag `v0.3.4`, and push to GitHub
+
+**Description:** Merge `fix/cursor-tab-and-tests` into `main`, create annotated tag `v0.3.4`, and push `main` + tags to `origin` (triggering CI tests and GitHub Release binary builds).
+
+**Acceptance criteria:**
+- [ ] `git status` is clean on `main` with tag `v0.3.4` pushed to `origin`.
+
+**Verification:**
+- [ ] Manual check: `git log --oneline -4 && git tag -l`
+
+**Dependencies:** Task 33
+
+**Files likely touched:**
+- `tasks/plan.md`
+- `tasks/todo.md`
+
+**Estimated scope:** Small: 2 files
