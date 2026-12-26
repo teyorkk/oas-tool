@@ -3,6 +3,17 @@
 All notable changes to **OAS Guardian** are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.2.0] - 2026-12-27
+
+### Added
+- **Side-by-Side Source Viewer & CodeMirror 6 Editor:** View and edit Base and Target OpenAPI YAML/JSON specifications side by side inside **Compare Specifications** with syntax highlighting, bracket matching, line numbers, search, word wrap, and synchronized light/dark themes.
+- **Aligned Line-Diff Highlighting:** Pure-Go LCS side-by-side line differ (`internal/differ/linediff.go`) highlighting added (`+`), removed (`-`), and paired modified (`~`) lines with a **Show Changed Hunks Only** toggle.
+- **Inline Validation Editor & Jump-to-Line:** Edit loaded specifications directly inside **Validate Specification**, click syntax error line badges to jump the cursor directly to the offending line, and re-validate with `Ctrl/Cmd + Enter`.
+- **Safe Save-As & Snapshot Persistence:** Save edited specifications via native OS **Save As** dialogs (`SaveSpecFile`) or as new immutable SQLite **Version History** snapshots without overwriting original disk files.
+
+### Fixed
+- **Desktop Layout & WebKit2GTK Contrast Polish:** Locked `h-screen` sidebar frame with independent scrollable workspace, unified `1440px` fluid container width across views, explicit dark/light contrast on native `<select>`, `<input>`, and toolbar controls, and dedicated CodeMirror Rollup chunk splitting.
+
 ## [0.1.0] - 2026-12-27
 
 ### Added
