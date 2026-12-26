@@ -2,8 +2,11 @@ import type {
   CompareRequest,
   DiffReport,
   EquivalenceResult,
+  LineDiffRow,
   Settings,
+  SpecContent,
   SpecSnapshot,
+  SpecSourceInput,
   SpecSummary,
   ValidationResult,
 } from '../types/domain';
@@ -18,6 +21,9 @@ interface WailsAppBridge {
   ValidateRaw(fileName: string, rawContent: string): Promise<ValidationResult>;
   CompareSpecs(req: CompareRequest): Promise<DiffReport>;
   CheckEquivalence(req: CompareRequest): Promise<EquivalenceResult>;
+  LoadSpecContent(src: SpecSourceInput): Promise<SpecContent>;
+  ComputeLineDiff(baseRaw: string, targetRaw: string): Promise<LineDiffRow[]>;
+  SaveSpecFile(suggestedFileName: string, rawContent: string): Promise<string>;
   ExportReport(req: CompareRequest, format: string): Promise<string>;
   GenerateTeamsAnnouncement(req: CompareRequest): Promise<string>;
   ListHistory(): Promise<SpecSummary[]>;
@@ -129,6 +135,53 @@ export const backend = {
     const bridge = getBridge();
     if (!bridge) throw new Error('Wails backend is not attached.');
     return bridge.CheckEquivalence(req);
+  },
+
+  async loadSpecContent(src: SpecSourceInput): Promise<SpecContent> {
+    const bridge = getBridge();
+    if (bridge) return bridge.LoadSpecContent(src);
+    if (src.rawContent !== undefined) {
+      const fileName = src.fileName ?? 'spec.yaml';
+      const format = fileName.toLowerCase().endsWith('.json') ? 'json' : 'yaml';
+      return { fileName, format, rawContent: src.rawContent };
+    }
+    throw new Error('Wails backend is not attached.');
+  },
+
+  async computeLineDiff(baseRaw: string, targetRaw: string): Promise<LineDiffRow[]> {
+    const bridge = getBridge();
+    if (bridge) return bridge.ComputeLineDiff(baseRaw, targetRaw);
+    const left = baseRaw.replace(/\r\n/g, '\n').split('\n');
+    const right = targetRaw.replace(/\r\n/g, '\n').split('\n');
+    const max = Math.max(left.length, right.length);
+    const rows: LineDiffRow[] = [];
+    for (let i = 0; i < max; i += 1) {
+      const l = left[i];
+      const r = right[i];
+      if (l === r) {
+        rows.push({ leftLine: i + 1, rightLine: i + 1, leftText: l ?? '', rightText: r ?? '', status: 'equal' });
+      } else if (l === undefined) {
+        rows.push({ rightLine: i + 1, leftText: '', rightText: r ?? '', status: 'added' });
+      } else if (r === undefined) {
+        rows.push({ leftLine: i + 1, leftText: l, rightText: '', status: 'removed' });
+      } else {
+        rows.push({ leftLine: i + 1, rightLine: i + 1, leftText: l, rightText: r, status: 'modified' });
+      }
+    }
+    return rows;
+  },
+
+  async saveSpecFile(suggestedFileName: string, rawContent: string): Promise<string> {
+    const bridge = getBridge();
+    if (bridge) return bridge.SaveSpecFile(suggestedFileName, rawContent);
+    const blob = new Blob([rawContent], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = suggestedFileName || 'openapi-spec.yaml';
+    anchor.click();
+    URL.revokeObjectURL(url);
+    return suggestedFileName || 'openapi-spec.yaml';
   },
 
   async exportReport(req: CompareRequest, format: 'md' | 'html'): Promise<string> {
