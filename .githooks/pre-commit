@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+branch="$(git symbolic-ref --quiet --short HEAD || true)"
+merge_head="$(git rev-parse --git-path MERGE_HEAD)"
+
+# Block direct commits on main/master after initial repository bootstrap,
+# while permitting merge commits from feature branches.
+if [[ "$branch" == "main" || "$branch" == "master" ]]; then
+  if git rev-parse --verify HEAD >/dev/null 2>&1 && [[ ! -f "$merge_head" ]]; then
+    echo "ERROR: Direct commits to '$branch' are blocked. Create a short-lived branch first." >&2
+    exit 1
+  fi
+fi
+
+# Scan staged changes (excluding hook scripts themselves) for accidental secrets.
+staged_diff="$(git diff --cached -- . ':!.githooks/*' || true)"
+if [[ -n "$staged_diff" ]]; then
+  if echo "$staged_diff" | grep -E '^\+.*(BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|sk-[A-Za-z0-9]{32,})' >/dev/null; then
+    echo "ERROR: Potential secret detected in staged changes. Commit aborted." >&2
+    exit 1
+  fi
+fi
+
+# Run fast internal Go package tests when Go files are staged.
+if [[ -f "go.mod" ]] && git diff --cached --name-only | grep -q '\.go$'; then
+  if [[ -d "internal" ]]; then
+    go test ./internal/...
+  fi
+fi

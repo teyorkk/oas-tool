@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+msg_file="$1"
+first_line="$(head -n 1 "$msg_file")"
+
+pattern='^(Merge |Revert |(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\([a-zA-Z0-9_.-]+\))?!?: .{3,80})$'
+
+if [[ ! "$first_line" =~ $pattern ]]; then
+  echo "ERROR: Commit message must follow Conventional Commits." >&2
+  echo "  Got:      $first_line" >&2
+  echo "  Expected: <type>(<optional-scope>): <summary>" >&2
+  echo "  Example:  feat(validator): add OpenAPI 3.1 schema checks" >&2
+  exit 1
+fi
