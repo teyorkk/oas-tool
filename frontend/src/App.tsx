@@ -10,7 +10,8 @@ import {
   Sun,
 } from 'lucide-react';
 import { backend } from './lib/backend';
-import type { NavPage, Settings } from './types/domain';
+import { ValidatePage } from './pages/Validate';
+import type { NavPage, Settings, ValidationResult } from './types/domain';
 
 interface NavItem {
   id: NavPage;
@@ -37,6 +38,7 @@ function applyThemeToDOM(theme: 'dark' | 'light') {
 
 export function App() {
   const [activePage, setActivePage] = useState<NavPage>('dashboard');
+  const [lastValidation, setLastValidation] = useState<ValidationResult | null>(null);
   const [settings, setSettings] = useState<Settings>({
     theme: 'dark',
     autoSaveHistory: true,
@@ -151,14 +153,21 @@ export function App() {
         </header>
 
         <div className="flex-1 p-6 overflow-y-auto">
-          <div className="max-w-5xl mx-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
-            <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-              {activeNav.label}
-            </h2>
-            <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-              Desktop shell initialized. Feature view attaches in the next slice.
-            </p>
-          </div>
+          {activePage === 'validate' ? (
+            <ValidatePage
+              initialResult={lastValidation}
+              onValidated={(res) => setLastValidation(res)}
+            />
+          ) : (
+            <div className="max-w-5xl mx-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
+              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
+                {activeNav.label}
+              </h2>
+              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
+                Desktop shell initialized. Feature view attaches in the next slice.
+              </p>
+            </div>
+          )}
         </div>
       </main>
     </div>

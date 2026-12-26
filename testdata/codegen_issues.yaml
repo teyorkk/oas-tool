@@ -1,0 +1,67 @@
+openapi: 3.0.3
+info:
+  title: Codegen Troublemaker API
+  version: 0.9.0
+paths:
+  /items/{id}:
+    get:
+      summary: Missing operationId and duplicate parameter name across path and query
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+        - name: id
+          in: query
+          required: false
+          schema:
+            type: string
+      responses:
+        '200':
+          description: 200 response without content schema
+    post:
+      operationId: saveItem
+      summary: Inline anonymous object request schema and untyped metadata field
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                metadata:
+                  type: object
+      responses:
+        '201':
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CategoryNode'
+  /items/duplicate-op:
+    post:
+      operationId: save-item
+      summary: Normalized camelCase operationId collision with saveItem
+      responses:
+        '204':
+          description: No Content (204 should not trigger missing 2xx schema)
+components:
+  schemas:
+    CategoryNode:
+      type: object
+      properties:
+        name:
+          type: string
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/CategoryNode'

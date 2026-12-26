@@ -1,0 +1,12 @@
+openapi: 3.0.3
+info:
+  title: Broken YAML Spec
+  version: 1.0.0
+paths:
+  /pets:
+    get:
+      summary: Missing colon and bad indentation below
+      responses:
+        '200':
+          description: OK
+        bad_indent: [unclosed_bracket
