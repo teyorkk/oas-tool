@@ -757,11 +757,11 @@
 **Description:** Update `CodeSpecEditor.tsx` to include `indentWithTab` from `@codemirror/commands`, `indentUnit.of('  ')` from `@codemirror/language`, and `EditorState.tabSize.of(2)` so `Tab` inserts 2 spaces and `Shift+Tab` dedents in both **Compare** and **Validate** editors.
 
 **Acceptance criteria:**
-- [ ] `Tab` indents cursor/selection by 2 spaces instead of jumping focus out of the editor.
-- [ ] `Shift+Tab` dedents lines by 2 spaces.
+- [x] `Tab` indents cursor/selection by 2 spaces instead of jumping focus out of the editor.
+- [x] `Shift+Tab` dedents lines by 2 spaces.
 
 **Verification:**
-- [ ] Build succeeds: `cd frontend && npm run build`
+- [x] Build succeeds: `cd frontend && npm run build`
 
 **Dependencies:** None
 
@@ -777,12 +777,12 @@
 **Description:** Update `SideBySideSourceEditor.tsx` so both Base and Target pane toolbars are locked to a fixed single row (`h-11 whitespace-nowrap overflow-x-auto`), remove the auto-expanding error banner above the editors, and mount a permanent **fixed-height (`h-32`) scrollable diagnostics tray below each CodeMirror editor** (showing `Valid — No issues`, or scrollable errors/warnings with clickable `L{line}` jump buttons). Move transient `statusMsg` / `errorMsg` banners below the editor grid in `Compare.tsx` so nothing above the editor shifts while typing.
 
 **Acceptance criteria:**
-- [ ] Typing or fixing syntax errors produces **0px vertical movement** of either CodeMirror editor.
-- [ ] Toolbar badges (`Modified`, `N error`, `N warn`) never wrap onto a second line.
-- [ ] Bottom tray cleanly shows `No syntax, OpenAPI, or codegen issues` when valid, or scrollable issue rows with `L{line}` buttons when issues exist.
+- [x] Typing or fixing syntax errors produces **0px vertical movement** of either CodeMirror editor.
+- [x] Toolbar badges (`Modified`, `N error`, `N warn`) never wrap onto a second line.
+- [x] Bottom tray cleanly shows `No syntax, OpenAPI, or codegen issues` when valid, or scrollable issue rows with `L{line}` buttons when issues exist.
 
 **Verification:**
-- [ ] Build succeeds: `cd frontend && npm run build`
+- [x] Build succeeds: `cd frontend && npm run build`
 
 **Dependencies:** Task 28
 
@@ -799,11 +799,11 @@
 **Description:** Update `CHANGELOG.md` for `v0.3.3`, mark Phase 9 tasks done, run build & Go tests, merge `fix/editor-tab-and-layout` into `main`, tag `v0.3.3`, and push `main` + tags to `origin` (triggering automatic GitHub Release binaries).
 
 **Acceptance criteria:**
-- [ ] `cd frontend && npm run build` and `go test ./internal/... -race` pass.
-- [ ] `main` and `v0.3.3` are pushed cleanly to `origin`.
+- [x] `cd frontend && npm run build` and `go test ./internal/... -race` pass.
+- [x] `main` and `v0.3.3` are pushed cleanly to `origin`.
 
 **Verification:**
-- [ ] Manual check: `git status && git log --oneline -4 && git tag -l`
+- [x] Manual check: `git status && git log --oneline -4 && git tag -l`
 
 **Dependencies:** Task 29
 

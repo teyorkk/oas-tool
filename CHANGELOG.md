@@ -3,6 +3,12 @@
 All notable changes to **OAS Guardian** are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.3] - 2026-12-27
+
+### Fixed
+- **Editor `Tab` / `Shift+Tab` Indentation:** Enabled 2-space YAML/JSON indentation (`indentWithTab`, `indentUnit`, `tabSize: 2`) in CodeMirror 6 across both **Compare Specifications** and **Validate Specification**.
+- **Zero-Layout-Shift Compare Page:** Locked pane toolbars to a fixed single row (`h-11`), replaced the auto-expanding top error strip with a permanent **fixed-height (`h-32`) scrollable diagnostics tray below each editor**, and moved transient status/error/equivalence banners below the editor grid so the editors never jump while typing.
+
 ## [0.3.1] - 2026-12-27
 
 ### Added

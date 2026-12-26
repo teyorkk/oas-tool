@@ -194,11 +194,11 @@ Reference spec: `SPEC-clear-storage.md`
 Reference spec: `SPEC-editor-tab-and-layout-stability.md`
 
 ### Task List (Phase 9)
-- [ ] Task 28: Add `indentWithTab` (2-space indent/dedent) to `CodeSpecEditor.tsx`
-- [ ] Task 29: Lock Compare pane toolbars to single row, move fixed-height scrollable diagnostics tray (`h-32`) below each editor, and move transient banners below the editor grid
-- [ ] Task 30: Verify `npm run build` + `go test`, merge to `main`, tag `v0.3.3`, and push to GitHub
+- [x] Task 28: Add `indentWithTab` (2-space indent/dedent) to `CodeSpecEditor.tsx`
+- [x] Task 29: Lock Compare pane toolbars to single row, move fixed-height scrollable diagnostics tray (`h-32`) below each editor, and move transient banners below the editor grid
+- [x] Task 30: Verify `npm run build` + `go test`, merge to `main`, tag `v0.3.3`, and push to GitHub
 
 ### Checkpoint 9: Complete (Phase 9)
-- [ ] `Tab` / `Shift+Tab` indent/dedent by 2 spaces in both Compare and Validate
-- [ ] Zero vertical editor jump in Compare while typing
-- [ ] Merged to `main`, tagged `v0.3.3`, and pushed to `origin`
+- [x] `Tab` / `Shift+Tab` indent/dedent by 2 spaces in both Compare and Validate
+- [x] Zero vertical editor jump in Compare while typing
+- [x] Merged to `main`, tagged `v0.3.3`, and pushed to `origin`
