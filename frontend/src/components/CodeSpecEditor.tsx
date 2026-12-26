@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { basicSetup } from 'codemirror';
-import { indentWithTab } from '@codemirror/commands';
+import { indentLess, indentMore } from '@codemirror/commands';
 import { indentUnit } from '@codemirror/language';
 import { Compartment, EditorState, RangeSetBuilder } from '@codemirror/state';
 import { Decoration, type DecorationSet, EditorView, keymap } from '@codemirror/view';
@@ -21,6 +21,25 @@ interface CodeSpecEditorProps {
   jumpRevision?: number;
   minHeightClass?: string;
   ariaLabel: string;
+}
+
+/**
+ * Cursor-aware Tab handler for YAML/JSON editing:
+ * - Empty selection (cursor anywhere on a line): inserts 2 spaces right at the cursor.
+ * - Non-empty selection: indents the selected line(s) via CodeMirror's indentMore.
+ */
+export function handleEditorTab(view: EditorView): boolean {
+  const allEmpty = view.state.selection.ranges.every((r) => r.empty);
+  if (allEmpty) {
+    view.dispatch(
+      view.state.update(view.state.replaceSelection('  '), {
+        scrollIntoView: true,
+        userEvent: 'input',
+      })
+    );
+    return true;
+  }
+  return indentMore(view);
 }
 
 const errorLineDecoration = Decoration.line({
@@ -134,7 +153,11 @@ export function CodeSpecEditor({
         indentUnit.of('  '),
         EditorView.contentAttributes.of({ 'aria-label': ariaLabel }),
         keymap.of([
-          indentWithTab,
+          {
+            key: 'Tab',
+            run: handleEditorTab,
+            shift: indentLess,
+          },
           {
             key: 'Mod-Enter',
             run: () => {

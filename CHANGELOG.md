@@ -3,6 +3,14 @@
 All notable changes to **OAS Guardian** are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.4] - 2026-12-27
+
+### Added
+- **Frontend Unit Test Suite (Vitest):** Configured Vitest + `jsdom` + React Testing Library (`cd frontend && npm test`) with tests covering cursor-aware `Tab` / `Shift+Tab` editing, badges, the side-by-side diagnostics tray, and browser backend fallback helpers. Wired `npm test` into GitHub Actions CI.
+
+### Fixed
+- **Cursor-Aware `Tab` Indentation:** Replaced bare `indentWithTab` with `handleEditorTab` in `CodeSpecEditor.tsx` so pressing `Tab` mid-line inserts 2 spaces right at the cursor instead of indenting the entire line from column 0. Multi-line/non-empty selections still block-indent (`indentMore`), and `Shift+Tab` dedents (`indentLess`).
+
 ## [0.3.3] - 2026-12-27
 
 ### Fixed
