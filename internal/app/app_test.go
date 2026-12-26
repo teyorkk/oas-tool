@@ -170,3 +170,51 @@ func TestAppExportReportAndGenerateTeamsAnnouncement(t *testing.T) {
 		t.Fatalf("expected Teams announcement to highlight BREAKING changes, got:\n%s", teamsMsg)
 	}
 }
+
+func TestAppHistoryHandlersWorkEvenAfterOriginalFileRemoved(t *testing.T) {
+	store, err := storage.Open(":memory:")
+	if err != nil {
+		t.Fatalf("open memory store: %v", err)
+	}
+	defer store.Close()
+
+	application := app.NewApp(store, nil)
+
+	tmpSpec := filepath.Join(t.TempDir(), "ephemeral.yaml")
+	content := "openapi: 3.0.3\ninfo:\n  title: Ephemeral API\n  version: 1.0.0\npaths: {}\n"
+	if err := os.WriteFile(tmpSpec, []byte(content), 0o644); err != nil {
+		t.Fatalf("write ephemeral spec: %v", err)
+	}
+
+	imported, err := application.ImportAndValidate(tmpSpec)
+	if err != nil {
+		t.Fatalf("ImportAndValidate failed: %v", err)
+	}
+
+	// Remove the original file on disk to prove SQLite full-content snapshot independence.
+	if err := os.Remove(tmpSpec); err != nil {
+		t.Fatalf("remove ephemeral spec: %v", err)
+	}
+
+	items, err := application.ListHistory()
+	if err != nil || len(items) != 1 {
+		t.Fatalf("expected 1 history item, got len=%d err=%v", len(items), err)
+	}
+
+	snap, err := application.GetHistorySnapshot(imported.SnapshotID)
+	if err != nil {
+		t.Fatalf("GetHistorySnapshot failed: %v", err)
+	}
+	if snap.RawContent != content {
+		t.Fatalf("expected stored raw content to survive file deletion")
+	}
+
+	if err := application.DeleteHistoryItem(imported.SnapshotID); err != nil {
+		t.Fatalf("DeleteHistoryItem failed: %v", err)
+	}
+
+	after, err := application.ListHistory()
+	if err != nil || len(after) != 0 {
+		t.Fatalf("expected 0 history items after delete, got len=%d err=%v", len(after), err)
+	}
+}
