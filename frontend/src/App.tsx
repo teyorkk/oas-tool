@@ -10,6 +10,7 @@ import {
   Sun,
 } from 'lucide-react';
 import { backend } from './lib/backend';
+import { ComparePage } from './pages/Compare';
 import { ValidatePage } from './pages/Validate';
 import type { NavPage, Settings, ValidationResult } from './types/domain';
 
@@ -158,6 +159,8 @@ export function App() {
               initialResult={lastValidation}
               onValidated={(res) => setLastValidation(res)}
             />
+          ) : activePage === 'compare' ? (
+            <ComparePage />
           ) : (
             <div className="max-w-5xl mx-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
               <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
