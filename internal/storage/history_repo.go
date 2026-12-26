@@ -181,3 +181,14 @@ func (r *HistoryRepo) Delete(id string) error {
 	}
 	return nil
 }
+
+// ClearAll removes all persisted specification snapshots and reclaims SQLite space.
+func (r *HistoryRepo) ClearAll() (int64, error) {
+	res, err := r.store.db.Exec(`DELETE FROM spec_snapshots;`)
+	if err != nil {
+		return 0, fmt.Errorf("clear snapshot history: %w", err)
+	}
+	deleted, _ := res.RowsAffected()
+	r.store.Vacuum()
+	return deleted, nil
+}

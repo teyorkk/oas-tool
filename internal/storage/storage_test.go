@@ -144,3 +144,49 @@ func TestSettingsRepoDefaultsAndPersistence(t *testing.T) {
 		t.Fatal("expected RequireOperationID=true to remain preserved")
 	}
 }
+
+func TestHistoryRepoClearAllAndStatsPreservesSettings(t *testing.T) {
+	store, err := storage.Open(":memory:")
+	if err != nil {
+		t.Fatalf("storage.Open(:memory:) failed: %v", err)
+	}
+	defer store.Close()
+
+	history := storage.NewHistoryRepo(store)
+	settings := storage.NewSettingsRepo(store)
+
+	s := domain.DefaultSettings()
+	s.Theme = "light"
+	if err := settings.Save(s); err != nil {
+		t.Fatalf("settings.Save failed: %v", err)
+	}
+
+	if err := history.Save(domain.SpecSnapshot{
+		Summary: domain.SpecSummary{
+			ID: "c1", Title: "API", Version: "1.0.0", Format: domain.FormatYAML, FileName: "a.yaml", CreatedAt: "2026-12-27T00:00:00Z",
+		},
+		RawContent: "openapi: 3.0.3",
+	}); err != nil {
+		t.Fatalf("Save failed: %v", err)
+	}
+
+	statsBefore, err := store.Stats()
+	if err != nil || statsBefore.SnapshotCount != 1 {
+		t.Fatalf("expected 1 snapshot in stats, got %+v err=%v", statsBefore, err)
+	}
+
+	deleted, err := history.ClearAll()
+	if err != nil || deleted != 1 {
+		t.Fatalf("expected deleted=1, got %d err=%v", deleted, err)
+	}
+
+	statsAfter, err := store.Stats()
+	if err != nil || statsAfter.SnapshotCount != 0 {
+		t.Fatalf("expected 0 snapshots after ClearAll, got %+v err=%v", statsAfter, err)
+	}
+
+	afterSettings, err := settings.Get()
+	if err != nil || afterSettings.Theme != "light" {
+		t.Fatalf("expected settings theme 'light' preserved after ClearAll, got %+v err=%v", afterSettings, err)
+	}
+}

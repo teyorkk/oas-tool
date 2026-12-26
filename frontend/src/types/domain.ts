@@ -128,6 +128,12 @@ export interface CompareRequest {
   target: SpecSourceInput;
 }
 
+export interface StorageStats {
+  snapshotCount: number;
+  databasePath: string;
+  sizeBytes: number;
+}
+
 export interface CodegenRuleSettings {
   requireOperationId: boolean;
   noInlineSchemas: boolean;

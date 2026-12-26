@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 
 	_ "modernc.org/sqlite"
+
+	"oas-guardian/internal/domain"
 )
 
 // Store wraps a local SQLite connection and its resolved path.
@@ -55,6 +57,27 @@ func Open(path string) (*Store, error) {
 // Path returns the filesystem path (or ":memory:") backing this Store.
 func (s *Store) Path() string {
 	return s.path
+}
+
+// Stats reports the current snapshot count and on-disk SQLite file size.
+func (s *Store) Stats() (domain.StorageStats, error) {
+	stats := domain.StorageStats{
+		DatabasePath: s.path,
+	}
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM spec_snapshots;`).Scan(&stats.SnapshotCount); err != nil {
+		return stats, fmt.Errorf("count snapshots: %w", err)
+	}
+	if s.path != "" && s.path != ":memory:" {
+		if info, err := os.Stat(s.path); err == nil {
+			stats.SizeBytes = info.Size()
+		}
+	}
+	return stats, nil
+}
+
+// Vacuum reclaims freed SQLite disk pages after bulk deletes.
+func (s *Store) Vacuum() {
+	_, _ = s.db.Exec(`VACUUM;`)
 }
 
 // Close closes the underlying SQLite connection.
