@@ -3,6 +3,11 @@
 All notable changes to **OAS Guardian** are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.1] - 2026-12-27
+
+### Added
+- **Clear Local Storage Controls in Settings:** Added live SQLite storage usage stats (snapshot count + formatted database size) alongside two inline-confirmed actions: **Clear File History** (clears all snapshots in Version History and Compare dropdowns + `VACUUM` while preserving preferences) and **Clear Everything & Reset Settings** (clears all snapshots, resets preferences to defaults, clears `localStorage`, and resets in-memory state).
+
 ## [0.3.0] - 2026-12-27
 
 ### Added

@@ -8,6 +8,7 @@ import type {
   SpecSnapshot,
   SpecSourceInput,
   SpecSummary,
+  StorageStats,
   ValidationResult,
 } from '../types/domain';
 
@@ -32,6 +33,9 @@ interface WailsAppBridge {
   GetHistorySnapshot(id: string): Promise<SpecSnapshot>;
   InspectHistorySnapshot(id: string): Promise<ValidationResult>;
   DeleteHistoryItem(id: string): Promise<void>;
+  GetStorageStats(): Promise<StorageStats>;
+  ClearHistoryStorage(): Promise<number>;
+  ClearAllStorageAndReset(): Promise<Settings>;
 }
 
 declare global {
@@ -236,5 +240,29 @@ export const backend = {
     const bridge = getBridge();
     if (!bridge) return;
     return bridge.DeleteHistoryItem(id);
+  },
+
+  async getStorageStats(): Promise<StorageStats> {
+    const bridge = getBridge();
+    if (bridge) return bridge.GetStorageStats();
+    return {
+      snapshotCount: 0,
+      databasePath: DEFAULT_SETTINGS.databasePath ?? 'local-browser-preview',
+      sizeBytes: 0,
+    };
+  },
+
+  async clearHistoryStorage(): Promise<number> {
+    const bridge = getBridge();
+    if (!bridge) return 0;
+    return bridge.ClearHistoryStorage();
+  },
+
+  async clearAllStorageAndReset(): Promise<Settings> {
+    const bridge = getBridge();
+    localStorage.removeItem('oas-guardian-settings');
+    localStorage.removeItem('oas-guardian-theme');
+    if (bridge) return bridge.ClearAllStorageAndReset();
+    return DEFAULT_SETTINGS;
   },
 };

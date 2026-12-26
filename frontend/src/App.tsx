@@ -302,6 +302,20 @@ export function App() {
                   setSettings(updated);
                   applyThemeToDOM(updated.theme);
                 }}
+                onHistoryCleared={() => {
+                  setCompareBaseId(undefined);
+                  setCompareTargetId(undefined);
+                  setLastValidation(null);
+                  setLastValidationRaw(null);
+                }}
+                onEverythingCleared={(defaults) => {
+                  setSettings(defaults);
+                  applyThemeToDOM(defaults.theme);
+                  setCompareBaseId(undefined);
+                  setCompareTargetId(undefined);
+                  setLastValidation(null);
+                  setLastValidationRaw(null);
+                }}
               />
             )}
           </div>

@@ -179,10 +179,10 @@ Reference spec: `SPEC-clear-storage.md`
 - **Inline Two-Step Confirmation:** Both actions use an in-app confirmation panel (`Confirm` / `Cancel`) instead of native `window.confirm`.
 
 ### Task List (Phase 8)
-- [ ] Task 25: Add `StorageStats` model, `Store.Stats()`, `HistoryRepo.ClearAll()`, and `App` RPCs (`GetStorageStats`, `ClearHistoryStorage`, `ClearAllStorageAndReset`) with unit tests
-- [ ] Task 26: Add storage usage stats and both confirmed clear buttons to `Settings.tsx`, wire state clearing in `App.tsx`, and verify build
-- [ ] Task 27: Update `CHANGELOG.md` (`v0.3.1`), merge to `main`, tag `v0.3.1`, and push to GitHub
+- [x] Task 25: Add `StorageStats` model, `Store.Stats()`, `HistoryRepo.ClearAll()`, and `App` RPCs (`GetStorageStats`, `ClearHistoryStorage`, `ClearAllStorageAndReset`) with unit tests
+- [x] Task 26: Add storage usage stats and both confirmed clear buttons to `Settings.tsx`, wire state clearing in `App.tsx`, and verify build
+- [x] Task 27: Update `CHANGELOG.md` (`v0.3.1`), merge to `main`, tag `v0.3.1`, and push to GitHub
 
 ### Checkpoint 8: Complete (Phase 8)
-- [ ] `go test ./internal/... -race -cover` and `cd frontend && npm run build` pass
-- [ ] Merged to `main`, tagged `v0.3.1`, and pushed to `origin`
+- [x] `go test ./internal/... -race -cover` and `cd frontend && npm run build` pass
+- [x] Merged to `main`, tagged `v0.3.1`, and pushed to `origin`
