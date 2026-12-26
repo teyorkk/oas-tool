@@ -21,6 +21,7 @@ interface WailsAppBridge {
   GenerateTeamsAnnouncement(req: CompareRequest): Promise<string>;
   ListHistory(): Promise<SpecSummary[]>;
   GetHistorySnapshot(id: string): Promise<SpecSnapshot>;
+  InspectHistorySnapshot(id: string): Promise<ValidationResult>;
   DeleteHistoryItem(id: string): Promise<void>;
 }
 
@@ -143,6 +144,12 @@ export const backend = {
     const bridge = getBridge();
     if (!bridge) throw new Error('Wails backend is not attached.');
     return bridge.GetHistorySnapshot(id);
+  },
+
+  async inspectHistorySnapshot(id: string): Promise<ValidationResult> {
+    const bridge = getBridge();
+    if (!bridge) throw new Error('Wails backend is not attached.');
+    return bridge.InspectHistorySnapshot(id);
   },
 
   async deleteHistoryItem(id: string): Promise<void> {
