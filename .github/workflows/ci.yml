@@ -56,10 +56,83 @@ jobs:
       - name: Typecheck & Vite production build
         run: npm run build
 
+  auto-tag:
+    name: Auto-Tag on Merge to main
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [go-test, frontend-build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      tag: ${{ steps.tag.outputs.tag }}
+      created: ${{ steps.tag.outputs.created }}
+    steps:
+      - name: Checkout full history & tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Compute and push next semantic tag
+        id: tag
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Skip if HEAD is already tagged with a v* tag.
+          EXISTING="$(git tag --points-at HEAD | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' || true)"
+          if [[ -n "$EXISTING" ]]; then
+            echo "HEAD is already tagged ($EXISTING). Skipping auto-tag."
+            echo "tag=$EXISTING" >> "$GITHUB_OUTPUT"
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          LAST_TAG="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)"
+          if [[ -z "$LAST_TAG" ]]; then
+            LAST_TAG="v0.0.0"
+          fi
+
+          LOG="$(git log "${LAST_TAG}..HEAD" --pretty=format:'%s%n%b' || true)"
+          if echo "$LOG" | grep -qi '\[skip release\]'; then
+            echo "Found [skip release] marker. Skipping auto-tag."
+            echo "tag=$LAST_TAG" >> "$GITHUB_OUTPUT"
+            echo "created=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          VERSION="${LAST_TAG#v}"
+          IFS='.' read -r MAJOR MINOR PATCH <<< "$VERSION"
+
+          if echo "$LOG" | grep -Eq 'BREAKING CHANGE|^[a-z]+(\([^)]+\))?!:'; then
+            MAJOR=$((MAJOR + 1))
+            MINOR=0
+            PATCH=0
+          elif echo "$LOG" | grep -Eq '^feat(\([^)]+\))?:'; then
+            MINOR=$((MINOR + 1))
+            PATCH=0
+          else
+            PATCH=$((PATCH + 1))
+          fi
+
+          NEW_TAG="v${MAJOR}.${MINOR}.${PATCH}"
+          echo "Bumping ${LAST_TAG} -> ${NEW_TAG}"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -a "$NEW_TAG" -m "Release ${NEW_TAG}"
+          git push origin "$NEW_TAG"
+
+          echo "tag=${NEW_TAG}" >> "$GITHUB_OUTPUT"
+          echo "created=true" >> "$GITHUB_OUTPUT"
+
   release-build:
     name: Wails Desktop Build (${{ matrix.os }})
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [go-test, frontend-build]
+    if: >-
+      always() &&
+      needs.go-test.result == 'success' &&
+      needs.frontend-build.result == 'success' &&
+      (startsWith(github.ref, 'refs/tags/v') || needs.auto-tag.outputs.created == 'true')
+    needs: [go-test, frontend-build, auto-tag]
     strategy:
       fail-fast: false
       matrix:
@@ -112,8 +185,11 @@ jobs:
 
   publish-release:
     name: Publish GitHub Release
-    if: startsWith(github.ref, 'refs/tags/v')
-    needs: [release-build]
+    if: >-
+      always() &&
+      needs.release-build.result == 'success' &&
+      (startsWith(github.ref, 'refs/tags/v') || needs.auto-tag.outputs.created == 'true')
+    needs: [auto-tag, release-build]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -124,9 +200,20 @@ jobs:
           path: release-assets
           merge-multiple: true
 
+      - name: Resolve release tag name
+        id: reltag
+        shell: bash
+        run: |
+          if [[ "${GITHUB_REF}" == refs/tags/v* ]]; then
+            echo "tag=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=${{ needs.auto-tag.outputs.tag }}" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Create GitHub Release and attach binaries
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.reltag.outputs.tag }}
           generate_release_notes: true
           files: |
             release-assets/*
