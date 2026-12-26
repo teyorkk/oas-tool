@@ -1,13 +1,29 @@
 package app_test
 
 import (
+	"context"
+	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"oas-guardian/internal/app"
 	"oas-guardian/internal/domain"
 	"oas-guardian/internal/storage"
 )
+
+type stubDialogs struct {
+	openPath string
+	savePath string
+}
+
+func (s stubDialogs) OpenSpecFile(_ context.Context) (string, error) {
+	return s.openPath, nil
+}
+
+func (s stubDialogs) SaveReportFile(_ context.Context, _, _ string) (string, error) {
+	return s.savePath, nil
+}
 
 func TestAppSettingsRoundTrip(t *testing.T) {
 	store, err := storage.Open(":memory:")
@@ -116,5 +132,41 @@ func TestAppCompareSpecsAndCheckEquivalence(t *testing.T) {
 	}
 	if !diff.HasBreaking || len(diff.Endpoints) == 0 {
 		t.Fatalf("expected breaking endpoint diffs, got %+v", diff)
+	}
+}
+
+func TestAppExportReportAndGenerateTeamsAnnouncement(t *testing.T) {
+	store, err := storage.Open(":memory:")
+	if err != nil {
+		t.Fatalf("open memory store: %v", err)
+	}
+	defer store.Close()
+
+	outFile := filepath.Join(t.TempDir(), "diff-report.html")
+	application := app.NewApp(store, stubDialogs{savePath: outFile})
+
+	req := domain.CompareRequest{
+		Base:   domain.SpecSourceInput{FilePath: filepath.Join("..", "..", "testdata", "petstore_v1.yaml")},
+		Target: domain.SpecSourceInput{FilePath: filepath.Join("..", "..", "testdata", "petstore_v2_breaking.yaml")},
+	}
+
+	savedPath, err := application.ExportReport(req, "html")
+	if err != nil {
+		t.Fatalf("ExportReport(html) failed: %v", err)
+	}
+	if savedPath != outFile {
+		t.Fatalf("expected savedPath %q, got %q", outFile, savedPath)
+	}
+	written, err := os.ReadFile(outFile)
+	if err != nil || !strings.Contains(strings.ToLower(string(written)), "<!doctype html>") {
+		t.Fatalf("expected valid HTML file written, err=%v", err)
+	}
+
+	teamsMsg, err := application.GenerateTeamsAnnouncement(req)
+	if err != nil {
+		t.Fatalf("GenerateTeamsAnnouncement failed: %v", err)
+	}
+	if !strings.Contains(teamsMsg, "BREAKING") {
+		t.Fatalf("expected Teams announcement to highlight BREAKING changes, got:\n%s", teamsMsg)
 	}
 }
