@@ -218,3 +218,37 @@ func TestAppHistoryHandlersWorkEvenAfterOriginalFileRemoved(t *testing.T) {
 		t.Fatalf("expected 0 history items after delete, got len=%d err=%v", len(after), err)
 	}
 }
+
+func TestAppSettingsCodegenToggleAndReset(t *testing.T) {
+	store, err := storage.Open(":memory:")
+	if err != nil {
+		t.Fatalf("open memory store: %v", err)
+	}
+	defer store.Close()
+
+	application := app.NewApp(store, nil)
+
+	s, err := application.GetSettings()
+	if err != nil {
+		t.Fatalf("GetSettings failed: %v", err)
+	}
+	s.CodegenRules.RequireOperationID = false
+	if _, err := application.SaveSettings(s); err != nil {
+		t.Fatalf("SaveSettings failed: %v", err)
+	}
+
+	// Validate a spec missing operationId and confirm the disabled rule is suppressed.
+	spec := "openapi: 3.0.3\ninfo:\n  title: Toggle Test\n  version: 1.0.0\npaths:\n  /ping:\n    get:\n      responses:\n        '204':\n          description: No Content\n"
+	res, err := application.ValidateRaw("toggle.yaml", spec)
+	if err != nil {
+		t.Fatalf("ValidateRaw failed: %v", err)
+	}
+	if len(res.Issues) != 0 {
+		t.Fatalf("expected 0 warnings with RequireOperationID disabled, got %+v", res.Issues)
+	}
+
+	reset, err := application.ResetSettings()
+	if err != nil || !reset.CodegenRules.RequireOperationID {
+		t.Fatalf("expected ResetSettings to re-enable RequireOperationID, got err=%v settings=%+v", err, reset)
+	}
+}

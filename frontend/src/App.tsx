@@ -13,6 +13,7 @@ import { backend } from './lib/backend';
 import { ComparePage } from './pages/Compare';
 import { DashboardPage } from './pages/Dashboard';
 import { HistoryPage } from './pages/History';
+import { SettingsPage } from './pages/Settings';
 import { ValidatePage } from './pages/Validate';
 import type { NavPage, Settings, ValidationResult } from './types/domain';
 
@@ -210,14 +211,13 @@ export function App() {
               onNavigateValidate={() => setActivePage('validate')}
             />
           ) : (
-            <div className="max-w-5xl mx-auto rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6">
-              <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                {activeNav.label}
-              </h2>
-              <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
-                Desktop shell initialized. Feature view attaches in the next slice.
-              </p>
-            </div>
+            <SettingsPage
+              settings={settings}
+              onSettingsChange={(updated) => {
+                setSettings(updated);
+                applyThemeToDOM(updated.theme);
+              }}
+            />
           )}
         </div>
       </main>
