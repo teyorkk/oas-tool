@@ -12,6 +12,7 @@ interface WailsAppBridge {
   GetAppInfo(): Promise<Record<string, string>>;
   GetSettings(): Promise<Settings>;
   SaveSettings(settings: Settings): Promise<Settings>;
+  ResetSettings(): Promise<Settings>;
   SelectSpecFile(): Promise<string>;
   ImportAndValidate(filePath: string): Promise<ValidationResult>;
   ValidateRaw(fileName: string, rawContent: string): Promise<ValidationResult>;
@@ -88,6 +89,14 @@ export const backend = {
     if (bridge) return bridge.SaveSettings(settings);
     localStorage.setItem('oas-guardian-settings', JSON.stringify(settings));
     return settings;
+  },
+
+  async resetSettings(): Promise<Settings> {
+    const bridge = getBridge();
+    localStorage.setItem('oas-guardian-theme', DEFAULT_SETTINGS.theme);
+    if (bridge) return bridge.ResetSettings();
+    localStorage.setItem('oas-guardian-settings', JSON.stringify(DEFAULT_SETTINGS));
+    return DEFAULT_SETTINGS;
   },
 
   async selectSpecFile(): Promise<string> {

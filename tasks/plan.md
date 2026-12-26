@@ -58,49 +58,49 @@ Git Repo & Hooks (Task 1)
 Full task details, acceptance criteria, file lists, and verification commands are tracked in `tasks/todo.md`.
 
 ### Phase 1: Git Discipline, Desktop Shell & Persistence Foundation (`chore/foundation`)
-- [ ] Task 1: Initialize Git repository, `.gitignore`, and Git hooks
-- [ ] Task 2: Scaffold Go module, Wails config, and domain contracts
-- [ ] Task 3: Implement SQLite storage for full spec snapshots and settings
-- [ ] Task 4: Build React + Tailwind desktop shell with navigation and theme toggle
+- [x] Task 1: Initialize Git repository, `.gitignore`, and Git hooks
+- [x] Task 2: Scaffold Go module, Wails config, and domain contracts
+- [x] Task 3: Implement SQLite storage for full spec snapshots and settings
+- [x] Task 4: Build React + Tailwind desktop shell with navigation and theme toggle
 
 ### Checkpoint 1: Foundation & App Shell
-- [ ] `go test ./...` and `cd frontend && npm run build` pass cleanly
-- [ ] Git log shows atomic Conventional Commits on `chore/foundation`, merged cleanly to `main`
+- [x] `go test ./...` and `cd frontend && npm run build` pass cleanly
+- [x] Git log shows atomic Conventional Commits on `chore/foundation`, merged cleanly to `main`
 
 ### Phase 2: Specification Import, Validation & Codegen Diagnostics (`feat/validate-spec`)
-- [ ] Task 5: Implement YAML/JSON parser, syntax validator, and canonical hashing
-- [ ] Task 6: Implement OpenAPI 3.0/3.1 validator and frontend codegen diagnostics
-- [ ] Task 7: Deliver Validate Specification vertical slice (Wails RPC + Drag-and-Drop UI)
+- [x] Task 5: Implement YAML/JSON parser, syntax validator, and canonical hashing
+- [x] Task 6: Implement OpenAPI 3.0/3.1 validator and frontend codegen diagnostics
+- [x] Task 7: Deliver Validate Specification vertical slice (Wails RPC + Drag-and-Drop UI)
 
 ### Checkpoint 2: Import & Validation Flow
-- [ ] Valid and invalid OpenAPI 3.0/3.1 specs import, validate, surface codegen warnings, and save to SQLite
-- [ ] All Go unit tests and frontend typecheck/build pass; `feat/validate-spec` merged to `main`
+- [x] Valid and invalid OpenAPI 3.0/3.1 specs import, validate, surface codegen warnings, and save to SQLite
+- [x] All Go unit tests and frontend typecheck/build pass; `feat/validate-spec` merged to `main`
 
 ### Phase 3: Semantic Comparison, Breaking Changes & Equivalence (`feat/compare-specs`)
-- [ ] Task 8: Implement semantic endpoint diff and YAML↔JSON equivalence engine
-- [ ] Task 9: Implement request/response schema diff and breaking-change classifier
-- [ ] Task 10: Deliver Compare Specifications vertical slice (Side-by-Side UI + Search)
+- [x] Task 8: Implement semantic endpoint diff and YAML↔JSON equivalence engine
+- [x] Task 9: Implement request/response schema diff and breaking-change classifier
+- [x] Task 10: Deliver Compare Specifications vertical slice (Side-by-Side UI + Search)
 
 ### Checkpoint 3: Semantic Diff & Equivalence Flow
-- [ ] Comparing two specs highlights added/removed/modified endpoints, schema diffs, breaking badges, and YAML↔JSON equivalence
-- [ ] All tests and frontend build pass; `feat/compare-specs` merged to `main`
+- [x] Comparing two specs highlights added/removed/modified endpoints, schema diffs, breaking badges, and YAML↔JSON equivalence
+- [x] All tests and frontend build pass; `feat/compare-specs` merged to `main`
 
 ### Phase 4: Reports, Teams Announcements, History & Dashboard (`feat/reports-and-history`)
-- [ ] Task 11: Implement Markdown/HTML comparison reports and Teams announcement generator
-- [ ] Task 12: Wire report export and Teams copy actions into Wails and Compare UI
-- [ ] Task 13: Deliver Version History and Dashboard screens
+- [x] Task 11: Implement Markdown/HTML comparison reports and Teams announcement generator
+- [x] Task 12: Wire report export and Teams copy actions into Wails and Compare UI
+- [x] Task 13: Deliver Version History and Dashboard screens
 
 ### Checkpoint 4: End-to-End MVP Features
-- [ ] Full workflow (Import → Validate → History → Compare → Export MD/HTML → Copy Teams summary) works offline end-to-end
-- [ ] All tests and frontend build pass; `feat/reports-and-history` merged to `main`
+- [x] Full workflow (Import → Validate → History → Compare → Export MD/HTML → Copy Teams summary) works offline end-to-end
+- [x] All tests and frontend build pass; `feat/reports-and-history` merged to `main`
 
 ### Phase 5: Settings, Hardening & Release Packaging (`feat/settings-and-release`)
-- [ ] Task 14: Implement Settings screen, final desktop build verification, and `v0.1.0` tag
+- [x] Task 14: Implement Settings screen, final desktop build verification, and `v0.1.0` tag
 
 ### Checkpoint 5: Complete
-- [ ] All `SPEC.md` success criteria met
-- [ ] `go test ./...`, `cd frontend && npm run build`, and desktop binary build succeed
-- [ ] `CHANGELOG.md` updated and `v0.1.0` annotated Git tag created
+- [x] All `SPEC.md` success criteria met
+- [x] `go test ./...`, `cd frontend && npm run build`, and desktop binary build succeed
+- [x] `CHANGELOG.md` updated and `v0.1.0` annotated Git tag created
 
 ## Parallelization Opportunities
 - **Safe to parallelize once Task 4 & Task 5 land:**

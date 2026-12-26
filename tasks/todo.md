@@ -9,14 +9,14 @@
 **Description:** Initialize the Git repository with `main` as the default branch, commit the baseline specification and planning docs, configure a comprehensive `.gitignore` (Go binaries, Wails `build/bin`, `frontend/node_modules`, `frontend/dist`, SQLite `.db` files, `.env*`), and install versioned `.githooks/` (`commit-msg` enforcing Conventional Commits and `pre-commit` blocking secrets and commits directly on `main`). Then switch to branch `chore/foundation`.
 
 **Acceptance criteria:**
-- [ ] Git repository initialized with `core.hooksPath` set to `.githooks`, baseline `docs: add project spec and implementation plan` committed, and active branch switched to `chore/foundation`.
-- [ ] `.githooks/commit-msg` rejects non-Conventional Commit messages and `.githooks/pre-commit` blocks direct commits to `main` and scans staged diffs for secret patterns.
-- [ ] `.gitignore` excludes Go/Wails build artifacts, Node dependencies/dist, local SQLite databases, and environment files.
+- [x] Git repository initialized with `core.hooksPath` set to `.githooks`, baseline `docs: add project spec and implementation plan` committed, and active branch switched to `chore/foundation`.
+- [x] `.githooks/commit-msg` rejects non-Conventional Commit messages and `.githooks/pre-commit` blocks direct commits to `main` and scans staged diffs for secret patterns.
+- [x] `.gitignore` excludes Go/Wails build artifacts, Node dependencies/dist, local SQLite databases, and environment files.
 
 **Verification:**
-- [ ] Tests pass: `bash -n .githooks/pre-commit && bash -n .githooks/commit-msg`
-- [ ] Build succeeds: `git status` shows clean working tree on `chore/foundation`
-- [ ] Manual check: Verify `git config core.hooksPath` outputs `.githooks`
+- [x] Tests pass: `bash -n .githooks/pre-commit && bash -n .githooks/commit-msg`
+- [x] Build succeeds: `git status` shows clean working tree on `chore/foundation`
+- [x] Manual check: Verify `git config core.hooksPath` outputs `.githooks`
 
 **Dependencies:** None
 
@@ -35,14 +35,14 @@
 **Description:** Install the `wails` CLI tool to `$(go env GOPATH)/bin` if absent, initialize `go.mod` (`oas-guardian`) and `wails.json` (configured for Vite frontend and Ubuntu 24.04 compatibility), create the core domain models (`SpecSnapshot`, `ValidationResult`, `Issue`, `DiffReport`, `EquivalenceResult`, `Settings`), and define future SharePoint (`SpecSourceProvider`) and Microsoft Teams (`AnnouncementPublisher`) interfaces in `internal/domain/ports.go`.
 
 **Acceptance criteria:**
-- [ ] `internal/domain/models.go` and `internal/domain/ports.go` compile with zero Wails or UI imports and express all DTOs listed in `SPEC.md`.
-- [ ] `wails.json` and `main.go` configure the OAS Guardian desktop window (1280x820 default, min 960x640) bound to `internal/app.App`.
-- [ ] Required Go module dependencies (`kin-openapi`, `yaml.v3`, `modernc.org/sqlite`, `uuid`, `wails/v2`) are declared cleanly in `go.mod`.
+- [x] `internal/domain/models.go` and `internal/domain/ports.go` compile with zero Wails or UI imports and express all DTOs listed in `SPEC.md`.
+- [x] `wails.json` and `main.go` configure the OAS Guardian desktop window (1280x820 default, min 960x640) bound to `internal/app.App`.
+- [x] Required Go module dependencies (`kin-openapi`, `yaml.v3`, `modernc.org/sqlite`, `uuid`, `wails/v2`) are declared cleanly in `go.mod`.
 
 **Verification:**
-- [ ] Tests pass: `go test ./internal/domain/...`
-- [ ] Build succeeds: `go vet ./internal/domain/...`
-- [ ] Manual check: Inspect `internal/domain/ports.go` to confirm SharePoint and Teams extension interfaces match `SPEC.md`
+- [x] Tests pass: `go test ./internal/domain/...`
+- [x] Build succeeds: `go vet ./internal/domain/...`
+- [x] Manual check: Inspect `internal/domain/ports.go` to confirm SharePoint and Teams extension interfaces match `SPEC.md`
 
 **Dependencies:** Task 1
 
@@ -62,14 +62,14 @@
 **Description:** Implement `internal/storage` using pure-Go `modernc.org/sqlite`. Run automatic schema creation on startup (`spec_snapshots` storing full `raw_content`, `canonical_hash`, `title`, `version`, `format`, `file_name`, `error_count`, `warning_count`, `created_at`; plus `settings` key-value table). Ensure `ListSnapshots` omits `raw_content` for lightweight queries while `GetSnapshot(id)` retrieves the full raw specification.
 
 **Acceptance criteria:**
-- [ ] `HistoryRepo` supports `Save`, `List` (metadata-only, newest-first), `GetByID` (including `raw_content`), and `Delete`.
-- [ ] `SettingsRepo` loads sensible defaults (system/dark theme, all 5 codegen diagnostic rules enabled) and persists updates atomically.
-- [ ] Unit tests against `:memory:` SQLite verify full CRUD, raw content retrieval, ordering, and settings persistence.
+- [x] `HistoryRepo` supports `Save`, `List` (metadata-only, newest-first), `GetByID` (including `raw_content`), and `Delete`.
+- [x] `SettingsRepo` loads sensible defaults (system/dark theme, all 5 codegen diagnostic rules enabled) and persists updates atomically.
+- [x] Unit tests against `:memory:` SQLite verify full CRUD, raw content retrieval, ordering, and settings persistence.
 
 **Verification:**
-- [ ] Tests pass: `go test ./internal/storage/... -v`
-- [ ] Build succeeds: `go vet ./internal/storage/...`
-- [ ] Manual check: Confirm zero CGO requirement (`CGO_ENABLED=0 go test ./internal/storage/...`)
+- [x] Tests pass: `go test ./internal/storage/... -v`
+- [x] Build succeeds: `go vet ./internal/storage/...`
+- [x] Manual check: Confirm zero CGO requirement (`CGO_ENABLED=0 go test ./internal/storage/...`)
 
 **Dependencies:** Task 2
 
@@ -88,14 +88,14 @@
 **Description:** Scaffold the `frontend/` Vite + React + TypeScript + Tailwind CSS project and initial `internal/app/app.go` Wails bridge (`GetSettings`, `SaveSettings`, `GetAppInfo`). Implement the minimal modern desktop layout featuring the 5-item sidebar (`Dashboard`, `Compare Specifications`, `Validate Specification`, `Version History`, `Settings`), persistent Dark/Light theme switcher, and typed client adapter with browser-dev fallback when running outside the Wails webview.
 
 **Acceptance criteria:**
-- [ ] Sidebar renders all 5 navigation views (`Dashboard`, `Compare Specifications`, `Validate Specification`, `Version History`, `Settings`) with active route highlighting.
-- [ ] Dark and light theme toggle applies Tailwind `dark` class cleanly across all layout surfaces and persists via settings RPC.
-- [ ] Frontend compiles with strict TypeScript (`tsc --noEmit`) and Vite production bundle (`npm run build`).
+- [x] Sidebar renders all 5 navigation views (`Dashboard`, `Compare Specifications`, `Validate Specification`, `Version History`, `Settings`) with active route highlighting.
+- [x] Dark and light theme toggle applies Tailwind `dark` class cleanly across all layout surfaces and persists via settings RPC.
+- [x] Frontend compiles with strict TypeScript (`tsc --noEmit`) and Vite production bundle (`npm run build`).
 
 **Verification:**
-- [ ] Tests pass: `go test ./internal/...`
-- [ ] Build succeeds: `cd frontend && npm run build`
-- [ ] Manual check: Verify all 5 routes and dark/light mode switch render without console errors
+- [x] Tests pass: `go test ./internal/...`
+- [x] Build succeeds: `cd frontend && npm run build`
+- [x] Manual check: Verify all 5 routes and dark/light mode switch render without console errors
 
 **Dependencies:** Task 2, Task 3
 
@@ -111,10 +111,10 @@
 ---
 
 ## Checkpoint 1: After Tasks 1-4 (Foundation & App Shell)
-- [ ] All Go unit tests pass (`go test ./internal/...`)
-- [ ] Frontend strict TypeScript check and Vite build succeed (`cd frontend && npm run build`)
-- [ ] Git history on `chore/foundation` consists of clean, atomic Conventional Commits; merge `chore/foundation` into `main`
-- [ ] Review with human if any OS package (`libgtk-3-dev` / `libwebkit2gtk-4.1-dev`) installation is needed for native window preview
+- [x] All Go unit tests pass (`go test ./internal/...`)
+- [x] Frontend strict TypeScript check and Vite build succeed (`cd frontend && npm run build`)
+- [x] Git history on `chore/foundation` consists of clean, atomic Conventional Commits; merge `chore/foundation` into `main`
+- [x] Review with human if any OS package (`libgtk-3-dev` / `libwebkit2gtk-4.1-dev`) installation is needed for native window preview
 
 ---
 
@@ -125,14 +125,14 @@
 **Description:** Create branch `feat/validate-spec` and implement `internal/parser` to parse `.yaml`, `.yml`, and `.json` payloads using `gopkg.in/yaml.v3` and `encoding/json`. Extract exact line/column numbers on syntax failures, convert parsed structures into deterministic canonical JSON bytes, and compute SHA-256 content hashes. Add realistic OpenAPI 3.0/3.1 test fixtures under `testdata/`.
 
 **Acceptance criteria:**
-- [ ] Malformed YAML and malformed JSON return structured syntax `domain.Issue` entries containing line numbers and clear descriptions.
-- [ ] Valid YAML and equivalent valid JSON produce identical canonical JSON bytes and identical SHA-256 hashes.
-- [ ] Unit tests cover valid OpenAPI YAML/JSON, syntax errors, empty files, and unsupported top-level scalar inputs.
+- [x] Malformed YAML and malformed JSON return structured syntax `domain.Issue` entries containing line numbers and clear descriptions.
+- [x] Valid YAML and equivalent valid JSON produce identical canonical JSON bytes and identical SHA-256 hashes.
+- [x] Unit tests cover valid OpenAPI YAML/JSON, syntax errors, empty files, and unsupported top-level scalar inputs.
 
 **Verification:**
-- [ ] Tests pass: `go test ./internal/parser/... -v`
-- [ ] Build succeeds: `go vet ./internal/parser/...`
-- [ ] Manual check: Inspect `testdata/petstore_v1.yaml` and `testdata/invalid_syntax.yaml` error messages for developer readability
+- [x] Tests pass: `go test ./internal/parser/... -v`
+- [x] Build succeeds: `go vet ./internal/parser/...`
+- [x] Manual check: Inspect `testdata/petstore_v1.yaml` and `testdata/invalid_syntax.yaml` error messages for developer readability
 
 **Dependencies:** Task 2
 
@@ -151,14 +151,14 @@
 **Description:** Implement `internal/validator` combining `kin-openapi` structural/semantic OpenAPI 3.0 & 3.1 validation with 5 cycle-safe frontend code-generation diagnostic rules: (1) missing or duplicate `operationId`, (2) inline anonymous request/response object schemas instead of `$ref`, (3) missing `2xx` response schema, (4) bare `object` schema without `properties`/`additionalProperties`, and (5) duplicate parameter names across path/query/header. Respect disabled rule toggles from `domain.Settings`.
 
 **Acceptance criteria:**
-- [ ] Invalid OpenAPI 3.0/3.1 specs (missing required fields, unresolved `$ref`, invalid parameter definitions) return `Error`-severity OpenAPI issues; OpenAPI 2.0 (`swagger: "2.0"`) returns a clear unsupported-version message.
-- [ ] All 5 codegen diagnostic rules emit `Warning` or `Info` issues with JSON pointer/endpoint locations and remain cycle-safe on recursive `$ref` schemas.
-- [ ] Unit tests verify valid 3.0 & 3.1 specs, broken OpenAPI specs, recursive schemas, and all 5 codegen diagnostic rules.
+- [x] Invalid OpenAPI 3.0/3.1 specs (missing required fields, unresolved `$ref`, invalid parameter definitions) return `Error`-severity OpenAPI issues; OpenAPI 2.0 (`swagger: "2.0"`) returns a clear unsupported-version message.
+- [x] All 5 codegen diagnostic rules emit `Warning` or `Info` issues with JSON pointer/endpoint locations and remain cycle-safe on recursive `$ref` schemas.
+- [x] Unit tests verify valid 3.0 & 3.1 specs, broken OpenAPI specs, recursive schemas, and all 5 codegen diagnostic rules.
 
 **Verification:**
-- [ ] Tests pass: `go test ./internal/validator/... -v`
-- [ ] Build succeeds: `go vet ./internal/validator/...`
-- [ ] Manual check: Verify each codegen diagnostic includes an actionable suggestion for frontend generators
+- [x] Tests pass: `go test ./internal/validator/... -v`
+- [x] Build succeeds: `go vet ./internal/validator/...`
+- [x] Manual check: Verify each codegen diagnostic includes an actionable suggestion for frontend generators
 
 **Dependencies:** Task 5
 
@@ -177,14 +177,14 @@
 **Description:** Expose `SelectSpecFile`, `ImportAndValidate(path)`, and `ValidateRaw(fileName, content)` on `internal/app`, saving imported snapshots (with full raw content) to SQLite history. Build `Validate.tsx` with drag-and-drop file import + native file picker button, spec metadata header (title, OpenAPI version, format, SHA-256 short hash), severity summary counters, and filterable tabs for **Syntax**, **OpenAPI Validation**, and **Codegen Diagnostics**.
 
 **Acceptance criteria:**
-- [ ] Users can import `.yaml`, `.yml`, or `.json` files via native file picker or drag-and-drop and immediately view categorized Errors, Warnings, and Info diagnostics.
-- [ ] Validated specifications are automatically saved into SQLite `spec_snapshots` with accurate error/warning counts.
-- [ ] Clear, color-coded severity badges and searchable/filterable issue rows work in both dark and light themes.
+- [x] Users can import `.yaml`, `.yml`, or `.json` files via native file picker or drag-and-drop and immediately view categorized Errors, Warnings, and Info diagnostics.
+- [x] Validated specifications are automatically saved into SQLite `spec_snapshots` with accurate error/warning counts.
+- [x] Clear, color-coded severity badges and searchable/filterable issue rows work in both dark and light themes.
 
 **Verification:**
-- [ ] Tests pass: `go test ./internal/... -v`
-- [ ] Build succeeds: `cd frontend && npm run build`
-- [ ] Manual check: Import both `testdata/invalid_syntax.yaml` and `testdata/codegen_issues.yaml` and confirm issue tabs and counts match
+- [x] Tests pass: `go test ./internal/... -v`
+- [x] Build succeeds: `cd frontend && npm run build`
+- [x] Manual check: Import both `testdata/invalid_syntax.yaml` and `testdata/codegen_issues.yaml` and confirm issue tabs and counts match
 
 **Dependencies:** Task 3, Task 4, Task 6
 
@@ -199,10 +199,10 @@
 ---
 
 ## Checkpoint 2: After Tasks 5-7 (Import & Validation Flow)
-- [ ] All Go parser, validator, and storage unit tests pass (`go test ./... -cover`)
-- [ ] Frontend builds with zero TypeScript or Vite errors (`cd frontend && npm run build`)
-- [ ] Importing specs populates SQLite history and displays syntax, OpenAPI, and codegen diagnostics accurately
-- [ ] Merge `feat/validate-spec` into `main`
+- [x] All Go parser, validator, and storage unit tests pass (`go test ./... -cover`)
+- [x] Frontend builds with zero TypeScript or Vite errors (`cd frontend && npm run build`)
+- [x] Importing specs populates SQLite history and displays syntax, OpenAPI, and codegen diagnostics accurately
+- [x] Merge `feat/validate-spec` into `main`
 
 ---
 
@@ -213,14 +213,14 @@
 **Description:** Create branch `feat/compare-specs` and implement `internal/differ/endpoints.go` and `internal/differ/equivalence.go`. Compare two OpenAPI 3.0/3.1 documents by normalized `(path, HTTP method)` operations to detect added, removed, and modified endpoints (summary, deprecation, parameters, status codes), and implement `CheckEquivalence` to verify whether a YAML and JSON file represent the exact same normalized specification (reporting canonical hash match or high-level semantic differences).
 
 **Acceptance criteria:**
-- [ ] `CheckEquivalence` returns `Equal: true` for semantically identical YAML and JSON specs regardless of key ordering, comments, or whitespace, and `Equal: false` with diff summary otherwise.
-- [ ] Endpoint differ accurately classifies Added, Removed, and Modified `(method, path)` operations in deterministic sorted order.
-- [ ] Unit tests verify equivalence between `testdata/petstore_v1.yaml` and `testdata/petstore_v1.json` as well as endpoint additions/removals.
+- [x] `CheckEquivalence` returns `Equal: true` for semantically identical YAML and JSON specs regardless of key ordering, comments, or whitespace, and `Equal: false` with diff summary otherwise.
+- [x] Endpoint differ accurately classifies Added, Removed, and Modified `(method, path)` operations in deterministic sorted order.
+- [x] Unit tests verify equivalence between `testdata/petstore_v1.yaml` and `testdata/petstore_v1.json` as well as endpoint additions/removals.
 
 **Verification:**
-- [ ] Tests pass: `go test ./internal/differ/... -v`
-- [ ] Build succeeds: `go vet ./internal/differ/...`
-- [ ] Manual check: Confirm YAML comments and key order differences do not trigger false non-equivalence
+- [x] Tests pass: `go test ./internal/differ/... -v`
+- [x] Build succeeds: `go vet ./internal/differ/...`
+- [x] Manual check: Confirm YAML comments and key order differences do not trigger false non-equivalence
 
 **Dependencies:** Task 5, Task 6
 
@@ -239,14 +239,14 @@
 **Description:** Implement cycle-safe request body, parameter, and response schema comparison in `internal/differ/schemas.go` and breaking-change classification in `internal/differ/breaking.go`. Flag breaking changes (`Removed endpoint`, `Added required request parameter/property`, `Type changed incompatibly`, `Removed required/existing response property`, `Removed success status code`, `Endpoint marked deprecated` as warning) vs. non-breaking changes (`Added endpoint`, `Added optional request field`, `Added response property`).
 
 **Acceptance criteria:**
-- [ ] Schema differ detects added, removed, required-ness changed, and type-changed fields in request bodies, parameters, and responses without infinite loops on recursive `$ref` models.
-- [ ] Breaking-change classifier tags each change with `Breaking: true/false` and human-readable rationale, computing total breaking change count on `domain.DiffReport`.
-- [ ] Unit tests against `testdata/petstore_v2_breaking.yaml` verify both breaking and non-breaking classifications across 3.0 and 3.1 type notations.
+- [x] Schema differ detects added, removed, required-ness changed, and type-changed fields in request bodies, parameters, and responses without infinite loops on recursive `$ref` models.
+- [x] Breaking-change classifier tags each change with `Breaking: true/false` and human-readable rationale, computing total breaking change count on `domain.DiffReport`.
+- [x] Unit tests against `testdata/petstore_v2_breaking.yaml` verify both breaking and non-breaking classifications across 3.0 and 3.1 type notations.
 
 **Verification:**
-- [ ] Tests pass: `go test ./internal/differ/... -v`
-- [ ] Build succeeds: `go vet ./internal/differ/...`
-- [ ] Manual check: Review breaking change rationales to ensure clear backend/frontend developer wording
+- [x] Tests pass: `go test ./internal/differ/... -v`
+- [x] Build succeeds: `go vet ./internal/differ/...`
+- [x] Manual check: Review breaking change rationales to ensure clear backend/frontend developer wording
 
 **Dependencies:** Task 8
 
@@ -264,14 +264,14 @@
 **Description:** Expose `CompareSpecs` (supporting comparison from two history IDs, two file paths, or raw dropped files) and `CheckEquivalence` on `internal/app`. Build `Compare.tsx` featuring dual Base (Old) and Target (New) spec selectors (history picker + drag-and-drop/file picker), YAML↔JSON equivalence status banner, summary pills (Breaking, Added, Modified, Removed), real-time endpoint search & change-type filter, and color-coded side-by-side endpoint & schema diff cards.
 
 **Acceptance criteria:**
-- [ ] Users can select or drop any two YAML/JSON specs and view color-coded Added (green), Removed (red), Modified (amber), and Breaking (high-contrast red badge) endpoint and schema changes side-by-side.
-- [ ] Search input and filter pills narrow the endpoint diff list instantaneously by path, HTTP method, `operationId`, or breaking status.
-- [ ] Equivalence check clearly confirms when a YAML file and a JSON file represent the exact same specification.
+- [x] Users can select or drop any two YAML/JSON specs and view color-coded Added (green), Removed (red), Modified (amber), and Breaking (high-contrast red badge) endpoint and schema changes side-by-side.
+- [x] Search input and filter pills narrow the endpoint diff list instantaneously by path, HTTP method, `operationId`, or breaking status.
+- [x] Equivalence check clearly confirms when a YAML file and a JSON file represent the exact same specification.
 
 **Verification:**
-- [ ] Tests pass: `go test ./internal/... -v`
-- [ ] Build succeeds: `cd frontend && npm run build`
-- [ ] Manual check: Compare `petstore_v1.yaml` vs `petstore_v2_breaking.yaml` and `petstore_v1.yaml` vs `petstore_v1.json`
+- [x] Tests pass: `go test ./internal/... -v`
+- [x] Build succeeds: `cd frontend && npm run build`
+- [x] Manual check: Compare `petstore_v1.yaml` vs `petstore_v2_breaking.yaml` and `petstore_v1.yaml` vs `petstore_v1.json`
 
 **Dependencies:** Task 7, Task 9
 
@@ -286,10 +286,10 @@
 ---
 
 ## Checkpoint 3: After Tasks 8-10 (Semantic Diff & Equivalence Flow)
-- [ ] All Go unit tests (`parser`, `validator`, `differ`, `storage`) pass (`go test ./...`)
-- [ ] Frontend builds cleanly (`cd frontend && npm run build`)
-- [ ] Breaking changes, request/response schema diffs, searchable endpoint list, and YAML↔JSON equivalence work end-to-end
-- [ ] Merge `feat/compare-specs` into `main`
+- [x] All Go unit tests (`parser`, `validator`, `differ`, `storage`) pass (`go test ./...`)
+- [x] Frontend builds cleanly (`cd frontend && npm run build`)
+- [x] Breaking changes, request/response schema diffs, searchable endpoint list, and YAML↔JSON equivalence work end-to-end
+- [x] Merge `feat/compare-specs` into `main`
 
 ---
 
@@ -300,14 +300,14 @@
 **Description:** Create branch `feat/reports-and-history` and implement `internal/report` using Go `text/template` and `html/template` (escaping untrusted spec strings safely). Produce (1) clean Markdown diff reports, (2) self-contained styled HTML diff reports (printable, zero external CDN dependencies), and (3) concise Microsoft Teams-ready change announcements summarizing version change, breaking changes alert section, added/modified/removed endpoints, and frontend impact notes.
 
 **Acceptance criteria:**
-- [ ] `GenerateMarkdown` and `GenerateHTML` output readable, structured comparison reports including metadata, summary counts, breaking changes callout, and per-endpoint schema diffs.
-- [ ] `GenerateHTML` uses `html/template` auto-escaping so arbitrary strings in OpenAPI descriptions cannot inject script tags.
-- [ ] `GenerateTeamsAnnouncement` produces concise Teams-compatible Markdown ready to paste into a Teams channel post.
+- [x] `GenerateMarkdown` and `GenerateHTML` output readable, structured comparison reports including metadata, summary counts, breaking changes callout, and per-endpoint schema diffs.
+- [x] `GenerateHTML` uses `html/template` auto-escaping so arbitrary strings in OpenAPI descriptions cannot inject script tags.
+- [x] `GenerateTeamsAnnouncement` produces concise Teams-compatible Markdown ready to paste into a Teams channel post.
 
 **Verification:**
-- [ ] Tests pass: `go test ./internal/report/... -v`
-- [ ] Build succeeds: `go vet ./internal/report/...`
-- [ ] Manual check: Verify XSS safety test (`<script>` in spec description is escaped in HTML output)
+- [x] Tests pass: `go test ./internal/report/... -v`
+- [x] Build succeeds: `go vet ./internal/report/...`
+- [x] Manual check: Verify XSS safety test (`<script>` in spec description is escaped in HTML output)
 
 **Dependencies:** Task 9
 
@@ -326,14 +326,14 @@
 **Description:** Expose `ExportReport(req, format)` (opening Wails native `SaveFileDialog` for `.md` or `.html` and writing the generated file locally) and `GenerateTeamsAnnouncement(req)` on `internal/app`. Add **Export Markdown**, **Export HTML**, and **Teams Announcement** preview/copy drawer to `Compare.tsx`.
 
 **Acceptance criteria:**
-- [ ] Clicking Export Markdown or Export HTML saves a valid `.md` or `.html` comparison report to the user-selected local path.
-- [ ] Clicking Teams Announcement previews the generated message with a one-click Copy to Clipboard button and confirmation toast.
-- [ ] Export errors or cancelled save dialogs are handled gracefully without crashing or showing false errors.
+- [x] Clicking Export Markdown or Export HTML saves a valid `.md` or `.html` comparison report to the user-selected local path.
+- [x] Clicking Teams Announcement previews the generated message with a one-click Copy to Clipboard button and confirmation toast.
+- [x] Export errors or cancelled save dialogs are handled gracefully without crashing or showing false errors.
 
 **Verification:**
-- [ ] Tests pass: `go test ./internal/... -v`
-- [ ] Build succeeds: `cd frontend && npm run build`
-- [ ] Manual check: Open an exported HTML report in a browser and paste a Teams announcement into a markdown previewer
+- [x] Tests pass: `go test ./internal/... -v`
+- [x] Build succeeds: `cd frontend && npm run build`
+- [x] Manual check: Open an exported HTML report in a browser and paste a Teams announcement into a markdown previewer
 
 **Dependencies:** Task 10, Task 11
 
@@ -350,14 +350,14 @@
 **Description:** Expose `ListHistory`, `GetHistorySnapshot`, and `DeleteHistoryItem` on `internal/app`. Build `History.tsx` displaying all locally stored SQLite snapshots (searchable by title/filename/version/hash, showing format badge, error/warning counts, timestamp, plus quick actions: **Inspect Validation**, **Use as Base/Target in Compare**, and **Delete**). Build `Dashboard.tsx` displaying summary KPI cards (Total Snapshots, Valid Specs, Specs with Warnings/Errors), quick action dropzones/buttons, and recent activity list.
 
 **Acceptance criteria:**
-- [ ] `History.tsx` lists persisted SQLite snapshots across app restarts, filters by search query, launches one-click Compare or Validate from stored `raw_content` even if the original disk file was removed, and deletes items cleanly.
-- [ ] `Dashboard.tsx` shows real-time metrics from local SQLite history and provides one-click navigation into Validate and Compare workflows.
-- [ ] Empty states guide first-time users clearly when history has 0 or 1 imported specifications.
+- [x] `History.tsx` lists persisted SQLite snapshots across app restarts, filters by search query, launches one-click Compare or Validate from stored `raw_content` even if the original disk file was removed, and deletes items cleanly.
+- [x] `Dashboard.tsx` shows real-time metrics from local SQLite history and provides one-click navigation into Validate and Compare workflows.
+- [x] Empty states guide first-time users clearly when history has 0 or 1 imported specifications.
 
 **Verification:**
-- [ ] Tests pass: `go test ./internal/... -v`
-- [ ] Build succeeds: `cd frontend && npm run build`
-- [ ] Manual check: Import two specs, delete the temporary source file on disk, and confirm Compare from History still succeeds using SQLite `raw_content`
+- [x] Tests pass: `go test ./internal/... -v`
+- [x] Build succeeds: `cd frontend && npm run build`
+- [x] Manual check: Import two specs, delete the temporary source file on disk, and confirm Compare from History still succeeds using SQLite `raw_content`
 
 **Dependencies:** Task 3, Task 7, Task 10
 
@@ -371,10 +371,10 @@
 ---
 
 ## Checkpoint 4: After Tasks 11-13 (End-to-End MVP Features)
-- [ ] All Go unit tests pass (`go test ./... -v`)
-- [ ] Frontend builds cleanly (`cd frontend && npm run build`)
-- [ ] End-to-end flow (Dashboard → Import/Validate → History → Compare → Export MD/HTML → Copy Teams Announcement) works offline
-- [ ] Merge `feat/reports-and-history` into `main`
+- [x] All Go unit tests pass (`go test ./... -v`)
+- [x] Frontend builds cleanly (`cd frontend && npm run build`)
+- [x] End-to-end flow (Dashboard → Import/Validate → History → Compare → Export MD/HTML → Copy Teams Announcement) works offline
+- [x] Merge `feat/reports-and-history` into `main`
 
 ---
 
@@ -385,14 +385,14 @@
 **Description:** Create branch `feat/settings-and-release`. Build `Settings.tsx` allowing users to switch Dark/Light theme, toggle individual frontend codegen diagnostic rules on/off, view the local SQLite database file path, and view planned SharePoint / Microsoft Teams integration placeholders (`Coming Soon — Local-First Mode Active`). Document build/run commands in `README.md`, write `CHANGELOG.md` for `0.1.0`, verify full test suite + desktop build (`wails build -tags webkit2_41` once GTK/WebKit dev headers are present), merge to `main`, and create annotated Git tag `v0.1.0`.
 
 **Acceptance criteria:**
-- [ ] `Settings.tsx` persists theme and individual codegen diagnostic rule toggles in SQLite, and subsequent validations immediately reflect toggled rules.
-- [ ] `go test ./... -race` and `cd frontend && npm run build` pass with zero errors or warnings, and `wails build` produces the standalone binary (after user-approved GTK/WebKit header check if needed).
-- [ ] `CHANGELOG.md` documents `v0.1.0` features, `feat/settings-and-release` is merged to `main`, and annotated tag `v0.1.0` exists in Git.
+- [x] `Settings.tsx` persists theme and individual codegen diagnostic rule toggles in SQLite, and subsequent validations immediately reflect toggled rules.
+- [x] `go test ./... -race` and `cd frontend && npm run build` pass with zero errors or warnings, and `wails build` produces the standalone binary (after user-approved GTK/WebKit header check if needed).
+- [x] `CHANGELOG.md` documents `v0.1.0` features, `feat/settings-and-release` is merged to `main`, and annotated tag `v0.1.0` exists in Git.
 
 **Verification:**
-- [ ] Tests pass: `go test ./... -race -cover`
-- [ ] Build succeeds: `cd frontend && npm run build` (and `wails build -tags webkit2_41` when native headers are available)
-- [ ] Manual check: Verify `git log --oneline --graph` and `git tag -l -n` show clean atomic history and `v0.1.0` tag
+- [x] Tests pass: `go test ./... -race -cover`
+- [x] Build succeeds: `cd frontend && npm run build` (and `wails build -tags webkit2_41` when native headers are available)
+- [x] Manual check: Verify `git log --oneline --graph` and `git tag -l -n` show clean atomic history and `v0.1.0` tag
 
 **Dependencies:** Task 12, Task 13
 
@@ -407,6 +407,6 @@
 ---
 
 ## Checkpoint 5: Complete (After Task 14)
-- [ ] All acceptance criteria across Tasks 1–14 and all `SPEC.md` success criteria are met
-- [ ] All Go tests, frontend strict TypeScript checks, and production builds pass
-- [ ] Clean Git commit history with `v0.1.0` release tag and `CHANGELOG.md` ready for review
+- [x] All acceptance criteria across Tasks 1–14 and all `SPEC.md` success criteria are met
+- [x] All Go tests, frontend strict TypeScript checks, and production builds pass
+- [x] Clean Git commit history with `v0.1.0` release tag and `CHANGELOG.md` ready for review

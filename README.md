@@ -18,18 +18,26 @@ Activate the repository Git hooks after cloning:
 git config core.hooksPath .githooks
 ```
 
+### Linux / Ubuntu 24.04 Native WebView Prerequisites
+
+All core Go packages (`internal/...`) and the Vite frontend build with zero CGO or system headers. To compile the native Wails desktop window on Ubuntu 24.04+, ensure GTK3 and WebKit2GTK 4.1 development headers are installed:
+
+```bash
+sudo apt update && sudo apt install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+```
+
 ### Commands
 
 ```bash
-# Run Go unit tests
-go test ./... -v
+# Run Go unit & integration tests (race detector + coverage)
+go test ./internal/... -race -cover
 
-# Build frontend
+# Build & typecheck React + TypeScript frontend
 cd frontend && npm run build
 
 # Run Wails desktop app in development mode (Ubuntu 24.04 uses webkit2_41)
-wails dev -tags webkit2_41
+$(go env GOPATH)/bin/wails dev -tags webkit2_41
 
-# Build standalone production binary
-wails build -tags webkit2_41
+# Build standalone production binary -> build/bin/oas-guardian
+$(go env GOPATH)/bin/wails build -tags webkit2_41
 ```
