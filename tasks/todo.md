@@ -672,3 +672,78 @@
 ## Checkpoint 7: Complete (After Task 24)
 - [x] All acceptance criteria across Tasks 21–24 met
 - [x] Go tests, frontend build, CI YAML valid, and repository pushed to GitHub
+
+---
+
+## Phase 8: Clear Local Storage Options in Settings (`feat/clear-storage`)
+
+## Task 25: Add storage stats and clear-storage backend methods & tests
+
+**Description:** Create branch `feat/clear-storage`. Add `StorageStats` to `internal/domain/models.go`, add `Stats()` to `internal/storage/db.go` and `ClearAll()` to `internal/storage/history_repo.go`, expose `GetStorageStats`, `ClearHistoryStorage`, and `ClearAllStorageAndReset` in `internal/app/history_handlers.go`, and add Go unit tests covering both clear modes.
+
+**Acceptance criteria:**
+- [ ] `ClearHistoryStorage()` removes all `spec_snapshots`, runs `VACUUM`, and preserves user settings.
+- [ ] `ClearAllStorageAndReset()` removes all `spec_snapshots`, resets `app_settings` to defaults, and runs `VACUUM`.
+- [ ] `GetStorageStats()` returns accurate `snapshotCount`, `databasePath`, and `sizeBytes`.
+
+**Verification:**
+- [ ] Tests pass: `go test ./internal/storage/... ./internal/app/... -v`
+- [ ] Build succeeds: `go vet ./internal/...`
+
+**Dependencies:** None
+
+**Files likely touched:**
+- `internal/domain/models.go`
+- `internal/storage/db.go`
+- `internal/storage/history_repo.go`
+- `internal/storage/storage_test.go`
+- `internal/app/history_handlers.go`
+- `internal/app/app_test.go`
+
+**Estimated scope:** Medium: 5 files
+
+---
+
+## Task 26: Add storage stats and dual Clear Storage UI to Settings & App
+
+**Description:** Add `StorageStats`, `getStorageStats`, `clearHistoryStorage`, and `clearAllStorageAndReset` to `frontend/src/types/domain.ts` and `frontend/src/lib/backend.ts`. Update `Settings.tsx` to display snapshot count + DB size and expose **Clear File History** and **Clear Everything & Reset Settings** with explicit inline confirmation (`Confirm` / `Cancel`). Clear in-memory snapshot IDs and loaded validation state in `App.tsx` when storage is cleared so **Compare Specifications** combo boxes and **Validate** refresh cleanly.
+
+**Acceptance criteria:**
+- [ ] Both clear actions require explicit inline confirmation before deleting anything.
+- [ ] After clearing, snapshot count updates to `0` immediately and **Compare Specifications** combo boxes are empty.
+- [ ] `Clear Everything & Reset Settings` also resets theme/codegen toggles and clears `localStorage` preferences.
+
+**Verification:**
+- [ ] Build succeeds: `cd frontend && npm run build`
+
+**Dependencies:** Task 25
+
+**Files likely touched:**
+- `frontend/src/types/domain.ts`
+- `frontend/src/lib/backend.ts`
+- `frontend/src/pages/Settings.tsx`
+- `frontend/src/App.tsx`
+
+**Estimated scope:** Medium: 4 files
+
+---
+
+## Task 27: Update changelog, merge, tag `v0.3.1`, and push to GitHub
+
+**Description:** Update `CHANGELOG.md` for `v0.3.1`, mark Phase 8 tasks complete, run full race-detector tests and frontend build, merge `feat/clear-storage` into `main`, tag `v0.3.1`, and push `main` + tags to `origin`.
+
+**Acceptance criteria:**
+- [ ] `go test ./internal/... -race -cover` and `cd frontend && npm run build` pass.
+- [ ] `main` and `v0.3.1` are pushed cleanly to `origin`.
+
+**Verification:**
+- [ ] Manual check: `git status && git log --oneline -5 && git tag -l`
+
+**Dependencies:** Task 26
+
+**Files likely touched:**
+- `CHANGELOG.md`
+- `tasks/plan.md`
+- `tasks/todo.md`
+
+**Estimated scope:** Small: 3 files

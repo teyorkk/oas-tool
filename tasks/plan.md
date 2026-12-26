@@ -165,3 +165,24 @@ Reference spec: `SPEC-convert-and-compare-errors.md`
 ### Checkpoint 7: Complete (Phase 7)
 - [x] `go test ./internal/... -race -cover` and `cd frontend && npm run build` pass
 - [x] `origin` remote added and `main` + tags pushed to GitHub
+
+---
+
+## Phase 8: Clear Local Storage Options in Settings (`feat/clear-storage`)
+
+Reference spec: `SPEC-clear-storage.md`
+
+### Architecture Decisions (Phase 8)
+- **Two Explicit Destructive Actions:**
+  1. **Clear File History** — deletes all rows from `spec_snapshots` (clearing both **Version History** and the **Compare Specifications** dropdown combo boxes) and runs `VACUUM`, preserving theme & codegen settings.
+  2. **Clear Everything & Reset Settings** — clears `spec_snapshots`, resets `app_settings` to defaults, runs `VACUUM`, clears `localStorage` keys, and clears in-memory UI snapshot state.
+- **Inline Two-Step Confirmation:** Both actions use an in-app confirmation panel (`Confirm` / `Cancel`) instead of native `window.confirm`.
+
+### Task List (Phase 8)
+- [ ] Task 25: Add `StorageStats` model, `Store.Stats()`, `HistoryRepo.ClearAll()`, and `App` RPCs (`GetStorageStats`, `ClearHistoryStorage`, `ClearAllStorageAndReset`) with unit tests
+- [ ] Task 26: Add storage usage stats and both confirmed clear buttons to `Settings.tsx`, wire state clearing in `App.tsx`, and verify build
+- [ ] Task 27: Update `CHANGELOG.md` (`v0.3.1`), merge to `main`, tag `v0.3.1`, and push to GitHub
+
+### Checkpoint 8: Complete (Phase 8)
+- [ ] `go test ./internal/... -race -cover` and `cd frontend && npm run build` pass
+- [ ] Merged to `main`, tagged `v0.3.1`, and pushed to `origin`
