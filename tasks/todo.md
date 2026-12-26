@@ -568,3 +568,107 @@
 - [x] All acceptance criteria across Tasks 15–20 met
 - [x] Race-enabled Go tests and strict TypeScript Vite build pass
 - [x] Clean Git branch history merged to `main` and tagged `v0.2.0`
+
+---
+
+## Phase 7: YAML↔JSON Converter, Compare Inline Errors, GitHub Actions & Push (`feat/convert-and-compare-errors`)
+
+## Task 21: Implement YAML↔JSON converter and `ValidatePreview` / `ConvertSpecFormat` RPCs
+
+**Description:** Create branch `feat/convert-and-compare-errors`. Add `internal/parser/convert.go` (`ConvertFormat` with syntax guard, 2-space YAML/JSON encoding, and `.yaml`/`.yml` ↔ `.json` extension swap) with unit tests in `internal/parser/convert_test.go`. Add `ConvertSpecFormat` and read-only `ValidatePreview` (zero SQLite writes) to `internal/app/source_handlers.go` with tests in `internal/app/source_handlers_test.go`.
+
+**Acceptance criteria:**
+- [ ] `ConvertFormat` round-trips YAML → JSON → YAML with identical `CanonicalHash` and auto-swaps file extension.
+- [ ] Converting invalid syntax (`testdata/invalid_syntax.yaml`) returns a clear error instead of corrupt output.
+- [ ] `ValidatePreview` reports syntax/OpenAPI/codegen diagnostics without adding any snapshot row to SQLite.
+
+**Verification:**
+- [ ] Tests pass: `go test ./internal/parser/... ./internal/app/... -v`
+- [ ] Build succeeds: `go vet ./internal/...`
+
+**Dependencies:** None
+
+**Files likely touched:**
+- `internal/parser/convert.go`
+- `internal/parser/convert_test.go`
+- `internal/app/source_handlers.go`
+- `internal/app/source_handlers_test.go`
+
+**Estimated scope:** Medium: 4 files
+
+---
+
+## Task 22: Add inline Compare errors, CodeMirror error line highlight, and Convert buttons
+
+**Description:** Add `convertSpecFormat` and `validatePreview` to `frontend/src/lib/backend.ts`. Enhance `CodeSpecEditor.tsx` with optional `errorLines?: number[]` decoration highlighting. Update `SideBySideSourceEditor.tsx` and `Compare.tsx` to run debounced per-pane live validation (showing status badge, collapsible error list, clickable `Line N` jump buttons, and red line highlight in CodeMirror) plus **`To JSON` / `To YAML`** button. Add the **`To JSON` / `To YAML`** button to `Validate.tsx`.
+
+**Acceptance criteria:**
+- [ ] Loading `invalid_syntax.yaml` on either side of **Compare Specifications** immediately displays a red error badge, error message, clickable `Line 12` jump button, and line 12 highlight in CodeMirror.
+- [ ] Clicking **To JSON** / **To YAML** in **Validate** or **Compare** converts the active buffer, updates syntax highlighting, and swaps `.yaml` ↔ `.json` filename extension.
+- [ ] Invalid conversion shows a clear error alert without wiping the user's editor text.
+
+**Verification:**
+- [ ] Build succeeds: `cd frontend && npm run build`
+
+**Dependencies:** Task 21
+
+**Files likely touched:**
+- `frontend/src/lib/backend.ts`
+- `frontend/src/components/CodeSpecEditor.tsx`
+- `frontend/src/components/SideBySideSourceEditor.tsx`
+- `frontend/src/pages/Compare.tsx`
+- `frontend/src/pages/Validate.tsx`
+
+**Estimated scope:** Medium: 5 files
+
+---
+
+## Task 23: Add GitHub Actions CI workflow and `v0.3.0` changelog
+
+**Description:** Create `.github/workflows/ci.yml` running `go vet` + `go test ./internal/... -race -cover` and `frontend` `npm ci && npm run build` on every push/PR to `main`, plus a tag-triggered (`v*`) release job compiling and uploading Linux (`webkit2_41`) and Windows (`windows/amd64`) Wails binaries. Update `CHANGELOG.md` and `README.md` for `v0.3.0`.
+
+**Acceptance criteria:**
+- [ ] `.github/workflows/ci.yml` is valid YAML with `go-test`, `frontend-build`, and tag-only `release-build` (`ubuntu-latest` + `windows-latest`) jobs.
+- [ ] `CHANGELOG.md` documents `v0.3.0` features and fixes.
+
+**Verification:**
+- [ ] Tests pass: `go test ./internal/... -race -cover`
+- [ ] Build succeeds: `cd frontend && npm run build`
+- [ ] Manual check: Parse `.github/workflows/ci.yml` with Python/YAML validator
+
+**Dependencies:** Task 22
+
+**Files likely touched:**
+- `.github/workflows/ci.yml`
+- `CHANGELOG.md`
+- `README.md`
+
+**Estimated scope:** Medium: 3 files
+
+---
+
+## Task 24: Merge, tag `v0.3.0`, and push repository to GitHub
+
+**Description:** Merge `feat/convert-and-compare-errors` into `main`, create annotated tag `v0.3.0`, add remote `origin` (`https://github.com/teyorkk/oas-tool.git`), and push `main` and tags (`v0.1.0`, `v0.2.0`, `v0.3.0`).
+
+**Acceptance criteria:**
+- [ ] `git status` is clean on `main` with tag `v0.3.0`.
+- [ ] Remote `origin` points to `https://github.com/teyorkk/oas-tool.git`.
+- [ ] `git push -u origin main --tags` completes (or clearly reports if GitHub credentials need to be provided by the user).
+
+**Verification:**
+- [ ] Manual check: `git remote -v && git log --oneline -5 && git tag -l`
+
+**Dependencies:** Task 23
+
+**Files likely touched:**
+- `tasks/plan.md`
+- `tasks/todo.md`
+
+**Estimated scope:** Small: 2 files
+
+---
+
+## Checkpoint 7: Complete (After Task 24)
+- [ ] All acceptance criteria across Tasks 21–24 met
+- [ ] Go tests, frontend build, CI YAML valid, and repository pushed to GitHub
