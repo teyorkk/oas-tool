@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"oas-guardian/internal/app"
+	"oas-guardian/internal/domain"
 	"oas-guardian/internal/storage"
 )
 
@@ -73,5 +74,47 @@ func TestAppImportAndValidatePersistsSnapshot(t *testing.T) {
 	}
 	if len(items) != 2 {
 		t.Fatalf("expected 2 saved snapshots in history, got %d", len(items))
+	}
+}
+
+func TestAppCompareSpecsAndCheckEquivalence(t *testing.T) {
+	store, err := storage.Open(":memory:")
+	if err != nil {
+		t.Fatalf("open memory store: %v", err)
+	}
+	defer store.Close()
+
+	application := app.NewApp(store, nil)
+
+	v1YAMLPath := filepath.Join("..", "..", "testdata", "petstore_v1.yaml")
+	v1JSONPath := filepath.Join("..", "..", "testdata", "petstore_v1.json")
+	v2YAMLPath := filepath.Join("..", "..", "testdata", "petstore_v2_breaking.yaml")
+
+	eq, err := application.CheckEquivalence(domain.CompareRequest{
+		Base:   domain.SpecSourceInput{FilePath: v1YAMLPath},
+		Target: domain.SpecSourceInput{FilePath: v1JSONPath},
+	})
+	if err != nil {
+		t.Fatalf("CheckEquivalence failed: %v", err)
+	}
+	if !eq.Equal {
+		t.Fatalf("expected YAML and JSON files to be equivalent, got %+v", eq)
+	}
+
+	// Import v1 into history and compare from SnapshotID -> FilePath.
+	imported, err := application.ImportAndValidate(v1YAMLPath)
+	if err != nil {
+		t.Fatalf("ImportAndValidate failed: %v", err)
+	}
+
+	diff, err := application.CompareSpecs(domain.CompareRequest{
+		Base:   domain.SpecSourceInput{SnapshotID: imported.SnapshotID},
+		Target: domain.SpecSourceInput{FilePath: v2YAMLPath},
+	})
+	if err != nil {
+		t.Fatalf("CompareSpecs failed: %v", err)
+	}
+	if !diff.HasBreaking || len(diff.Endpoints) == 0 {
+		t.Fatalf("expected breaking endpoint diffs, got %+v", diff)
 	}
 }
