@@ -14,7 +14,7 @@ import type { NavPage, SpecSummary, ValidationResult } from '../types/domain';
 
 interface DashboardPageProps {
   onNavigate: (page: NavPage) => void;
-  onQuickValidated: (res: ValidationResult) => void;
+  onQuickValidated: (res: ValidationResult, rawContent?: string) => void;
   onInspectSnapshot: (snapshotId: string) => void;
   onComparePair: (baseId: string, targetId: string) => void;
 }
@@ -43,8 +43,11 @@ export function DashboardPage({
     setIsLoading(true);
     setErrorMsg(null);
     try {
-      const res = await backend.importAndValidate(filePath);
-      onQuickValidated(res);
+      const [res, loaded] = await Promise.all([
+        backend.importAndValidate(filePath),
+        backend.loadSpecContent({ filePath }),
+      ]);
+      onQuickValidated(res, loaded.rawContent);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Quick import failed');
     } finally {
@@ -57,7 +60,7 @@ export function DashboardPage({
     setErrorMsg(null);
     try {
       const res = await backend.validateRaw(fileName, rawContent);
-      onQuickValidated(res);
+      onQuickValidated(res, rawContent);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Quick validation failed');
     } finally {

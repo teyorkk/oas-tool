@@ -43,6 +43,7 @@ function applyThemeToDOM(theme: 'dark' | 'light') {
 export function App() {
   const [activePage, setActivePage] = useState<NavPage>('dashboard');
   const [lastValidation, setLastValidation] = useState<ValidationResult | null>(null);
+  const [lastValidationRaw, setLastValidationRaw] = useState<string | null>(null);
   const [compareBaseId, setCompareBaseId] = useState<string | undefined>(undefined);
   const [compareTargetId, setCompareTargetId] = useState<string | undefined>(undefined);
   const [settings, setSettings] = useState<Settings>({
@@ -84,8 +85,12 @@ export function App() {
 
   const handleInspectSnapshot = async (snapshotId: string) => {
     try {
-      const res = await backend.inspectHistorySnapshot(snapshotId);
+      const [res, loaded] = await Promise.all([
+        backend.inspectHistorySnapshot(snapshotId),
+        backend.loadSpecContent({ snapshotId }),
+      ]);
       setLastValidation(res);
+      setLastValidationRaw(loaded.rawContent);
       setActivePage('validate');
     } catch {
       setActivePage('validate');
@@ -187,8 +192,9 @@ export function App() {
           {activePage === 'dashboard' ? (
             <DashboardPage
               onNavigate={setActivePage}
-              onQuickValidated={(res) => {
+              onQuickValidated={(res, raw) => {
                 setLastValidation(res);
+                setLastValidationRaw(raw ?? null);
                 setActivePage('validate');
               }}
               onInspectSnapshot={(id) => void handleInspectSnapshot(id)}
@@ -197,7 +203,11 @@ export function App() {
           ) : activePage === 'validate' ? (
             <ValidatePage
               initialResult={lastValidation}
-              onValidated={(res) => setLastValidation(res)}
+              initialRawContent={lastValidationRaw}
+              onValidated={(res, raw) => {
+                setLastValidation(res);
+                setLastValidationRaw(raw);
+              }}
             />
           ) : activePage === 'compare' ? (
             <ComparePage

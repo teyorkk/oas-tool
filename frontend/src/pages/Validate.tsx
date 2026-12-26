@@ -1,47 +1,119 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
-  CheckCircle2,
-  ClipboardPaste,
   FileCode2,
-  Search,
-  XCircle,
+  FilePlus2,
+  Play,
+  RotateCcw,
+  Save,
+  WrapText,
 } from 'lucide-react';
+import { CodeSpecEditor } from '../components/CodeSpecEditor';
 import { FileDropZone } from '../components/FileDropZone';
-import { SeverityBadge } from '../components/SeverityBadge';
+import { ValidationDiagnosticsPanel } from '../components/ValidationDiagnosticsPanel';
 import { backend } from '../lib/backend';
-import type { IssueCategory, ValidationResult } from '../types/domain';
-
-type FilterTab = 'all' | IssueCategory;
+import type { SpecFormat, ValidationResult } from '../types/domain';
 
 interface ValidatePageProps {
   initialResult?: ValidationResult | null;
-  onValidated?: (res: ValidationResult) => void;
+  initialRawContent?: string | null;
+  onValidated?: (res: ValidationResult, rawContent: string) => void;
 }
 
-export function ValidatePage({ initialResult, onValidated }: ValidatePageProps) {
+const STARTER_OPENAPI = `openapi: 3.0.3
+info:
+  title: My New Service API
+  version: 1.0.0
+paths:
+  /health:
+    get:
+      operationId: getHealth
+      summary: Service health check
+      responses:
+        '200':
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+`;
+
+function detectFormat(fileName: string, content: string): SpecFormat {
+  if (fileName.toLowerCase().endsWith('.json')) return 'json';
+  if (fileName.toLowerCase().endsWith('.yaml') || fileName.toLowerCase().endsWith('.yml')) {
+    return 'yaml';
+  }
+  return content.trimStart().startsWith('{') ? 'json' : 'yaml';
+}
+
+export function ValidatePage({
+  initialResult,
+  initialRawContent,
+  onValidated,
+}: ValidatePageProps) {
   const [result, setResult] = useState<ValidationResult | null>(initialResult ?? null);
-  const [activeTab, setActiveTab] = useState<FilterTab>('all');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [fileName, setFileName] = useState(initialResult?.summary.fileName ?? 'openapi.yaml');
+  const [editorContent, setEditorContent] = useState(initialRawContent ?? '');
+  const [savedBaseline, setSavedBaseline] = useState(initialRawContent ?? '');
+  const [wordWrap, setWordWrap] = useState(false);
+  const [jumpLine, setJumpLine] = useState<number | undefined>(undefined);
+  const [jumpRevision, setJumpRevision] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [showPasteBox, setShowPasteBox] = useState(false);
-  const [pasteName, setPasteName] = useState('pasted-spec.yaml');
-  const [pasteContent, setPasteContent] = useState('');
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (initialResult) {
-      setResult(initialResult);
-      setErrorMsg(null);
+    if (!initialResult) return;
+    setResult(initialResult);
+    setFileName(initialResult.summary.fileName || 'openapi.yaml');
+    setErrorMsg(null);
+
+    if (initialRawContent !== undefined && initialRawContent !== null) {
+      setEditorContent(initialRawContent);
+      setSavedBaseline(initialRawContent);
+      return;
     }
-  }, [initialResult]);
+
+    if (initialResult.snapshotId) {
+      backend
+        .loadSpecContent({ snapshotId: initialResult.snapshotId })
+        .then((loaded) => {
+          setEditorContent(loaded.rawContent);
+          setSavedBaseline(loaded.rawContent);
+        })
+        .catch(() => {});
+    } else if (initialResult.summary.filePath) {
+      backend
+        .loadSpecContent({ filePath: initialResult.summary.filePath })
+        .then((loaded) => {
+          setEditorContent(loaded.rawContent);
+          setSavedBaseline(loaded.rawContent);
+        })
+        .catch(() => {});
+    }
+  }, [initialResult, initialRawContent]);
 
   const handleNativePath = async (filePath: string) => {
     setIsLoading(true);
     setErrorMsg(null);
+    setStatusMsg(null);
     try {
-      const res = await backend.importAndValidate(filePath);
+      const [loaded, res] = await Promise.all([
+        backend.loadSpecContent({ filePath }),
+        backend.importAndValidate(filePath),
+      ]);
+      setFileName(loaded.fileName);
+      setEditorContent(loaded.rawContent);
+      setSavedBaseline(loaded.rawContent);
       setResult(res);
-      onValidated?.(res);
+      onValidated?.(res, loaded.rawContent);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Validation failed');
     } finally {
@@ -49,13 +121,17 @@ export function ValidatePage({ initialResult, onValidated }: ValidatePageProps) 
     }
   };
 
-  const handleRawContent = async (fileName: string, rawContent: string) => {
+  const handleValidateContent = async (name: string, rawContent: string) => {
     setIsLoading(true);
     setErrorMsg(null);
+    setStatusMsg(null);
     try {
-      const res = await backend.validateRaw(fileName, rawContent);
+      const res = await backend.validateRaw(name, rawContent);
+      setFileName(name);
+      setEditorContent(rawContent);
+      setSavedBaseline(rawContent);
       setResult(res);
-      onValidated?.(res);
+      onValidated?.(res, rawContent);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Validation failed');
     } finally {
@@ -63,279 +139,195 @@ export function ValidatePage({ initialResult, onValidated }: ValidatePageProps) 
     }
   };
 
-  const countsByCategory = useMemo(() => {
-    const counts = { all: 0, syntax: 0, openapi: 0, codegen: 0 };
-    if (!result) return counts;
-    for (const issue of result.issues) {
-      counts.all += 1;
-      counts[issue.category] += 1;
+  const handleSaveAs = async () => {
+    setErrorMsg(null);
+    setStatusMsg(null);
+    try {
+      const savedPath = await backend.saveSpecFile(fileName, editorContent);
+      if (savedPath) {
+        setStatusMsg(`Saved specification to ${savedPath}`);
+      }
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Save As failed');
     }
-    return counts;
-  }, [result]);
+  };
 
-  const filteredIssues = useMemo(() => {
-    if (!result) return [];
-    const q = searchQuery.trim().toLowerCase();
-    return result.issues.filter((iss) => {
-      if (activeTab !== 'all' && iss.category !== activeTab) return false;
-      if (!q) return true;
-      return (
-        iss.message.toLowerCase().includes(q) ||
-        iss.code.toLowerCase().includes(q) ||
-        (iss.location?.toLowerCase().includes(q) ?? false)
-      );
-    });
-  }, [result, activeTab, searchQuery]);
+  const handleLoadStarter = () => {
+    void handleValidateContent('starter-api.yaml', STARTER_OPENAPI);
+  };
+
+  const isDirty = editorContent !== savedBaseline;
+  const format = detectFormat(fileName, editorContent);
+  const hasDocument = Boolean(editorContent || result);
 
   return (
-    <div className="max-w-5xl mx-auto space-y-5">
-      <div className="space-y-3">
-        <FileDropZone
-          disabled={isLoading}
-          onNativeFilePathSelected={handleNativePath}
-          onRawFileLoaded={handleRawContent}
-          onError={setErrorMsg}
-        />
-
-        <div className="flex items-center justify-between">
-          <button
-            type="button"
-            onClick={() => setShowPasteBox((prev) => !prev)}
-            className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100"
-          >
-            <ClipboardPaste className="h-3.5 w-3.5" aria-hidden="true" />
-            {showPasteBox ? 'Hide raw YAML/JSON input' : 'Or paste raw YAML/JSON directly'}
-          </button>
-          {isLoading && (
-            <span role="status" className="text-xs text-teal-600 dark:text-teal-400 font-medium">
-              Validating specification...
-            </span>
-          )}
+    <div className="space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex-1">
+          <FileDropZone
+            compact={hasDocument}
+            label={
+              hasDocument
+                ? 'Load another OpenAPI YAML or JSON file (drop or select)'
+                : 'Drop OpenAPI YAML or JSON file here to inspect, edit, and validate'
+            }
+            disabled={isLoading}
+            onNativeFilePathSelected={(p) => void handleNativePath(p)}
+            onRawFileLoaded={(name, content) => void handleValidateContent(name, content)}
+            onError={setErrorMsg}
+          />
         </div>
 
-        {showPasteBox && (
-          <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <label htmlFor="paste-filename" className="text-xs font-medium text-slate-700 dark:text-slate-300">
-                File name / format hint
-              </label>
-              <input
-                id="paste-filename"
-                type="text"
-                value={pasteName}
-                onChange={(e) => setPasteName(e.target.value)}
-                className="px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs font-mono"
-              />
-            </div>
-            <textarea
-              rows={7}
-              value={pasteContent}
-              onChange={(e) => setPasteContent(e.target.value)}
-              placeholder="Paste OpenAPI 3.0 or 3.1 YAML or JSON here..."
-              aria-label="Raw OpenAPI YAML or JSON content"
-              className="w-full rounded-md border border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 p-3 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-teal-500"
-            />
-            <div className="flex justify-end">
-              <button
-                type="button"
-                disabled={isLoading || !pasteContent.trim()}
-                onClick={() => void handleRawContent(pasteName, pasteContent)}
-                className="px-3.5 py-1.5 rounded-md text-xs font-medium bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white"
-              >
-                Validate Content
-              </button>
-            </div>
-          </div>
+        {!hasDocument && (
+          <button
+            type="button"
+            disabled={isLoading}
+            onClick={handleLoadStarter}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-lg border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-medium text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+          >
+            <FilePlus2 className="h-4 w-4 text-teal-600 dark:text-teal-400" aria-hidden="true" />
+            Open Starter Editor
+          </button>
         )}
       </div>
 
       {errorMsg && (
         <div
           role="alert"
-          className="rounded-lg border border-rose-200 bg-rose-50 dark:border-rose-800/80 dark:bg-rose-950/50 p-4 text-xs text-rose-700 dark:text-rose-300"
+          className="rounded-lg border border-rose-200 bg-rose-50 dark:border-rose-800/80 dark:bg-rose-950/50 p-3.5 text-xs text-rose-800 dark:text-rose-200"
         >
           {errorMsg}
         </div>
       )}
 
-      {!result && !isLoading && (
+      {statusMsg && (
+        <div
+          role="status"
+          className="rounded-lg border border-teal-200 bg-teal-50/80 dark:border-teal-800 dark:bg-teal-950/40 p-3.5 text-xs text-teal-900 dark:text-teal-200 font-mono"
+        >
+          {statusMsg}
+        </div>
+      )}
+
+      {!hasDocument && !isLoading && (
         <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-10 text-center">
           <FileCode2 className="mx-auto h-9 w-9 text-slate-400" aria-hidden="true" />
           <h2 className="mt-3 text-sm font-semibold text-slate-900 dark:text-slate-100">
-            No specification loaded yet
+            No specification open
           </h2>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-md mx-auto">
-            Import a YAML or JSON OpenAPI file above to validate syntax, check OpenAPI 3.0/3.1 compliance, and diagnose frontend code-generation issues.
+            Select or drag an OpenAPI 3.0/3.1 YAML or JSON file above — or click &ldquo;Open Starter Editor&rdquo; — to inspect and edit the source side by side with live diagnostics.
           </p>
         </div>
       )}
 
-      {result && (
-        <div className="space-y-4">
+      {hasDocument && (
+        <div className="grid grid-cols-1 xl:grid-cols-12 gap-5 items-start">
           <section
-            aria-label="Specification Summary"
-            className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-5"
+            aria-label="OpenAPI Source Editor"
+            className="xl:col-span-7 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
           >
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div>
-                <div className="flex items-center gap-2.5 flex-wrap">
-                  <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                    {result.summary.title}
-                  </h2>
-                  {result.summary.version && (
-                    <span className="px-2 py-0.5 rounded text-xs font-mono bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
-                      v{result.summary.version}
-                    </span>
-                  )}
-                  <span className="px-2 py-0.5 rounded text-xs font-mono uppercase bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">
-                    {result.summary.format}
-                  </span>
-                  {result.summary.openApiVersion && (
-                    <span className="px-2 py-0.5 rounded text-xs font-mono bg-teal-50 text-teal-700 dark:bg-teal-950/60 dark:text-teal-300">
-                      OAS {result.summary.openApiVersion}
-                    </span>
-                  )}
-                </div>
-                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 font-mono">
-                  {result.summary.fileName} • {result.summary.endpointCount} endpoints
-                  {result.summary.canonicalHash
-                    ? ` • sha256:${result.summary.canonicalHash.slice(0, 12)}`
-                    : ''}
-                </p>
-              </div>
-
-              <div>
-                {result.valid ? (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800">
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                    Valid OpenAPI Spec
-                  </span>
-                ) : (
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-300 dark:border-rose-800">
-                    <XCircle className="h-4 w-4" aria-hidden="true" />
-                    Validation Failed
+            <div className="px-3.5 py-2.5 border-b border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <label htmlFor="validate-filename" className="sr-only">
+                  Specification file name
+                </label>
+                <input
+                  id="validate-filename"
+                  type="text"
+                  value={fileName}
+                  onChange={(e) => setFileName(e.target.value)}
+                  className="px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 text-xs font-mono w-48 focus:outline-none focus:ring-2 focus:ring-teal-500"
+                />
+                <span className="px-1.5 py-0.5 rounded text-[11px] font-mono uppercase bg-slate-200/80 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                  {format}
+                </span>
+                {isDirty && (
+                  <span className="px-1.5 py-0.5 rounded text-[11px] font-medium bg-amber-100 text-amber-900 dark:bg-amber-950 dark:text-amber-300">
+                    Modified
                   </span>
                 )}
               </div>
-            </div>
 
-            <div className="mt-4 grid grid-cols-3 gap-3 pt-4 border-t border-slate-100 dark:border-slate-800">
-              <div className="rounded-md bg-slate-50 dark:bg-slate-950 px-3 py-2">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">Errors</span>
-                <p className="text-lg font-semibold text-rose-600 dark:text-rose-400">
-                  {result.summary.errorCount}
-                </p>
-              </div>
-              <div className="rounded-md bg-slate-50 dark:bg-slate-950 px-3 py-2">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                  Codegen & Spec Warnings
-                </span>
-                <p className="text-lg font-semibold text-amber-600 dark:text-amber-400">
-                  {result.summary.warningCount}
-                </p>
-              </div>
-              <div className="rounded-md bg-slate-50 dark:bg-slate-950 px-3 py-2">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400">Syntax Check</span>
-                <p className="text-sm font-semibold mt-1 text-slate-800 dark:text-slate-200">
-                  {result.syntaxValid ? 'Passed' : 'Syntax Error'}
-                </p>
-              </div>
-            </div>
-          </section>
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <button
+                  type="button"
+                  onClick={() => setWordWrap((prev) => !prev)}
+                  aria-pressed={wordWrap}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded border text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500 ${
+                    wordWrap
+                      ? 'border-teal-500 bg-teal-50 text-teal-800 dark:bg-teal-950/60 dark:text-teal-300'
+                      : 'border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  <WrapText className="h-3.5 w-3.5" aria-hidden="true" />
+                  Wrap
+                </button>
 
-          <section
-            aria-label="Diagnostic Issues"
-            className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 overflow-hidden"
-          >
-            <div className="px-4 py-3 border-b border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="flex items-center gap-1.5 flex-wrap" role="tablist">
-                {(
-                  [
-                    { id: 'all', label: `All (${countsByCategory.all})` },
-                    { id: 'syntax', label: `Syntax (${countsByCategory.syntax})` },
-                    { id: 'openapi', label: `OpenAPI (${countsByCategory.openapi})` },
-                    { id: 'codegen', label: `Codegen (${countsByCategory.codegen})` },
-                  ] as { id: FilterTab; label: string }[]
-                ).map((tab) => (
+                {isDirty && (
                   <button
-                    key={tab.id}
                     type="button"
-                    role="tab"
-                    aria-selected={activeTab === tab.id}
-                    onClick={() => setActiveTab(tab.id)}
-                    className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
-                      activeTab === tab.id
-                        ? 'bg-teal-600 text-white'
-                        : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700'
-                    }`}
+                    disabled={isLoading}
+                    onClick={() => setEditorContent(savedBaseline)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
                   >
-                    {tab.label}
+                    <RotateCcw className="h-3 w-3" aria-hidden="true" />
+                    Revert
                   </button>
-                ))}
-              </div>
+                )}
 
-              <div className="relative">
-                <Search
-                  className="h-3.5 w-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"
-                  aria-hidden="true"
-                />
-                <input
-                  type="search"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Filter issues or endpoints..."
-                  aria-label="Filter validation issues"
-                  className="pl-8 pr-3 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs w-full sm:w-60 focus:outline-none focus:ring-2 focus:ring-teal-500"
-                />
+                <button
+                  type="button"
+                  disabled={isLoading || !editorContent.trim()}
+                  onClick={() => void handleSaveAs()}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-800 dark:text-slate-100 hover:bg-slate-100 dark:hover:bg-slate-800 disabled:opacity-50 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                >
+                  <Save className="h-3.5 w-3.5" aria-hidden="true" />
+                  Save As
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isLoading || !editorContent.trim()}
+                  onClick={() => void handleValidateContent(fileName, editorContent)}
+                  title="Validate and snapshot current editor content (Ctrl/Cmd + Enter)"
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded bg-teal-600 hover:bg-teal-700 disabled:opacity-50 text-white text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-500"
+                >
+                  <Play className="h-3 w-3" aria-hidden="true" />
+                  {isLoading ? 'Validating...' : 'Validate & Snapshot'}
+                </button>
               </div>
             </div>
 
-            {filteredIssues.length === 0 ? (
-              <div className="p-8 text-center">
-                <CheckCircle2
-                  className="mx-auto h-7 w-7 text-emerald-500"
-                  aria-hidden="true"
-                />
-                <p className="mt-2 text-sm font-medium text-slate-900 dark:text-slate-100">
-                  No issues in this view
-                </p>
-                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  {result.issues.length === 0
-                    ? 'Syntax, OpenAPI compliance, and frontend codegen checks all passed.'
-                    : 'Try switching category tabs or clearing the search filter.'}
-                </p>
-              </div>
-            ) : (
-              <ul role="list" className="divide-y divide-slate-200 dark:divide-slate-800">
-                {filteredIssues.map((iss, idx) => (
-                  <li key={`${iss.code}-${iss.location ?? ''}-${idx}`} className="p-4 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2 flex-wrap">
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <SeverityBadge severity={iss.severity} />
-                        <span className="text-xs font-mono text-slate-500 dark:text-slate-400">
-                          {iss.code}
-                        </span>
-                        {iss.location && (
-                          <span className="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-xs font-mono text-slate-700 dark:text-slate-200">
-                            {iss.location}
-                          </span>
-                        )}
-                      </div>
-                      <span className="text-[11px] uppercase tracking-wider text-slate-400">
-                        {iss.category}
-                      </span>
-                    </div>
-                    <p className="text-sm text-slate-800 dark:text-slate-100">{iss.message}</p>
-                    {iss.suggestion && (
-                      <p className="text-xs text-teal-700 dark:text-teal-300 bg-teal-50/60 dark:bg-teal-950/30 px-2.5 py-1.5 rounded border border-teal-200/60 dark:border-teal-900/60">
-                        Fix tip: {iss.suggestion}
-                      </p>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
+            <CodeSpecEditor
+              value={editorContent}
+              format={format}
+              wordWrap={wordWrap}
+              jumpToLine={jumpLine}
+              jumpRevision={jumpRevision}
+              onChange={setEditorContent}
+              onSubmitShortcut={() => void handleValidateContent(fileName, editorContent)}
+              minHeightClass="h-[580px]"
+              ariaLabel={`OpenAPI source editor (${fileName})`}
+            />
           </section>
+
+          <div className="xl:col-span-5">
+            {result ? (
+              <ValidationDiagnosticsPanel
+                result={result}
+                isDirty={isDirty}
+                onJumpToLine={(line) => {
+                  setJumpLine(line);
+                  setJumpRevision((r) => r + 1);
+                }}
+              />
+            ) : (
+              <div className="rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 text-center text-xs text-slate-500 dark:text-slate-400">
+                Click <strong>Validate &amp; Snapshot</strong> to check syntax, OpenAPI compliance, and codegen diagnostics.
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>
