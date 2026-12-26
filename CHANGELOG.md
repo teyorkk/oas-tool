@@ -3,6 +3,14 @@
 All notable changes to **OAS Guardian** are documented in this file.
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.3.5] - 2026-12-27
+
+### Added
+- **Display & Text Zoom Controls:** Added persistent **`−` / `100%` / `+`** zoom controls (`80%`–`150%`, step `10%`) in both the sidebar footer and **Settings → Appearance**, with `Ctrl/Cmd + =`/`+` (zoom in), `Ctrl/Cmd + -` (zoom out), and `Ctrl/Cmd + 0` (reset) keyboard shortcuts plus `zoom.test.ts` unit tests.
+
+### Changed
+- **Larger Default Desktop Window:** Increased default window size from `1280×820` to `1440×900` (`MinWidth: 1024`, `MinHeight: 680`), launched maximized (`options.Maximised`), and removed the `max-w-[1440px]` cap so side-by-side editors use full desktop width.
+
 ## [0.3.4] - 2026-12-27
 
 ### Added

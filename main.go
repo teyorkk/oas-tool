@@ -75,11 +75,12 @@ func main() {
 	application := app.NewApp(store, wailsDialogAdapter{})
 
 	err = wails.Run(&options.App{
-		Title:     "OAS Guardian",
-		Width:     1280,
-		Height:    820,
-		MinWidth:  960,
-		MinHeight: 640,
+		Title:            "OAS Guardian",
+		Width:            1440,
+		Height:           900,
+		MinWidth:         1024,
+		MinHeight:        680,
+		WindowStartState: options.Maximised,
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},

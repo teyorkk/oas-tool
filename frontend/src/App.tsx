@@ -4,12 +4,25 @@ import {
   GitCompareArrows,
   History as HistoryIcon,
   LayoutDashboard,
+  Minus,
   Moon,
+  Plus,
   Settings as SettingsIcon,
   ShieldCheck,
   Sun,
 } from 'lucide-react';
 import { backend } from './lib/backend';
+import {
+  ZOOM_DEFAULT,
+  ZOOM_MAX,
+  ZOOM_MIN,
+  ZOOM_STEP,
+  applyZoomLevel,
+  formatZoomPercent,
+  loadZoomLevel,
+  saveZoomLevel,
+  stepZoom,
+} from './lib/zoom';
 import { ComparePage } from './pages/Compare';
 import { DashboardPage } from './pages/Dashboard';
 import { HistoryPage } from './pages/History';
@@ -78,6 +91,7 @@ export function App() {
   const [lastValidationRaw, setLastValidationRaw] = useState<string | null>(null);
   const [compareBaseId, setCompareBaseId] = useState<string | undefined>(undefined);
   const [compareTargetId, setCompareTargetId] = useState<string | undefined>(undefined);
+  const [zoomLevel, setZoomLevel] = useState<number>(() => loadZoomLevel());
   const [settings, setSettings] = useState<Settings>({
     theme: 'dark',
     autoSaveHistory: true,
@@ -100,6 +114,43 @@ export function App() {
       .catch(() => {
         applyThemeToDOM('dark');
       });
+  }, []);
+
+  useEffect(() => {
+    applyZoomLevel(zoomLevel);
+  }, [zoomLevel]);
+
+  const updateZoom = (next: number) => {
+    const applied = saveZoomLevel(next);
+    setZoomLevel(applied);
+    applyZoomLevel(applied);
+  };
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      if (e.key === '=' || e.key === '+') {
+        e.preventDefault();
+        setZoomLevel((prev) => {
+          const next = stepZoom(prev, ZOOM_STEP);
+          saveZoomLevel(next);
+          return next;
+        });
+      } else if (e.key === '-' || e.key === '_') {
+        e.preventDefault();
+        setZoomLevel((prev) => {
+          const next = stepZoom(prev, -ZOOM_STEP);
+          saveZoomLevel(next);
+          return next;
+        });
+      } else if (e.key === '0') {
+        e.preventDefault();
+        saveZoomLevel(ZOOM_DEFAULT);
+        setZoomLevel(ZOOM_DEFAULT);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
   const handleToggleTheme = async () => {
@@ -192,6 +243,40 @@ export function App() {
         </div>
 
         <div className="p-3 border-t border-slate-200 dark:border-slate-800 space-y-2">
+          <div
+            aria-label="Display Zoom Controls"
+            className="w-full flex items-center justify-between px-2 py-1.5 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 text-xs"
+          >
+            <button
+              type="button"
+              disabled={zoomLevel <= ZOOM_MIN}
+              onClick={() => updateZoom(stepZoom(zoomLevel, -ZOOM_STEP))}
+              aria-label="Zoom out"
+              title="Zoom out (Ctrl/Cmd + -)"
+              className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-40 text-slate-700 dark:text-slate-200"
+            >
+              <Minus className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => updateZoom(ZOOM_DEFAULT)}
+              title="Reset zoom to 100% (Ctrl/Cmd + 0)"
+              className="px-2 py-0.5 rounded font-mono font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-800"
+            >
+              {formatZoomPercent(zoomLevel)}
+            </button>
+            <button
+              type="button"
+              disabled={zoomLevel >= ZOOM_MAX}
+              onClick={() => updateZoom(stepZoom(zoomLevel, ZOOM_STEP))}
+              aria-label="Zoom in"
+              title="Zoom in (Ctrl/Cmd + +)"
+              className="p-1 rounded hover:bg-slate-200 dark:hover:bg-slate-800 disabled:opacity-40 text-slate-700 dark:text-slate-200"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          </div>
+
           <button
             type="button"
             onClick={() => void handleToggleTheme()}
@@ -263,7 +348,7 @@ export function App() {
         </header>
 
         <div className="flex-1 overflow-y-auto p-5 lg:p-6">
-          <div className="w-full max-w-[1440px] mx-auto">
+          <div className="w-full">
             {activePage === 'dashboard' ? (
               <DashboardPage
                 onNavigate={setActivePage}
@@ -298,6 +383,8 @@ export function App() {
             ) : (
               <SettingsPage
                 settings={settings}
+                zoomLevel={zoomLevel}
+                onZoomChange={updateZoom}
                 onSettingsChange={(updated) => {
                   setSettings(updated);
                   applyThemeToDOM(updated.theme);
@@ -311,6 +398,7 @@ export function App() {
                 onEverythingCleared={(defaults) => {
                   setSettings(defaults);
                   applyThemeToDOM(defaults.theme);
+                  updateZoom(ZOOM_DEFAULT);
                   setCompareBaseId(undefined);
                   setCompareTargetId(undefined);
                   setLastValidation(null);
