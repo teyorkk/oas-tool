@@ -485,6 +485,31 @@ export function ComparePage({
         </div>
       </section>
 
+      {canCompare && activeTab === 'source' && basePane && targetPane && (
+        <SideBySideSourceEditor
+          base={basePane}
+          target={targetPane}
+          baseValidation={baseValidation}
+          targetValidation={targetValidation}
+          isBusy={isLoading}
+          onBaseChange={(content) => setBasePane((prev) => (prev ? { ...prev, content } : null))}
+          onTargetChange={(content) =>
+            setTargetPane((prev) => (prev ? { ...prev, content } : null))
+          }
+          onConvertSide={(side) => void handleConvertSide(side)}
+          onRevertSide={(side) => {
+            if (side === 'base') {
+              setBasePane((prev) => (prev ? { ...prev, content: prev.originalContent } : null));
+            } else {
+              setTargetPane((prev) => (prev ? { ...prev, content: prev.originalContent } : null));
+            }
+          }}
+          onSaveAsSide={(side) => void handleSaveAsSide(side)}
+          onSaveSnapshotSide={(side) => void handleSaveSnapshotSide(side)}
+          onRecompare={() => void handleRunCompare(false)}
+        />
+      )}
+
       {errorMsg && (
         <div
           role="alert"
@@ -544,31 +569,6 @@ export function ComparePage({
             Load two YAML or JSON files (or click &ldquo;New Starter YAML&rdquo;) to view and edit their contents side by side in CodeMirror, inspect line-level diffs, and detect breaking OpenAPI changes.
           </p>
         </div>
-      )}
-
-      {canCompare && activeTab === 'source' && basePane && targetPane && (
-        <SideBySideSourceEditor
-          base={basePane}
-          target={targetPane}
-          baseValidation={baseValidation}
-          targetValidation={targetValidation}
-          isBusy={isLoading}
-          onBaseChange={(content) => setBasePane((prev) => (prev ? { ...prev, content } : null))}
-          onTargetChange={(content) =>
-            setTargetPane((prev) => (prev ? { ...prev, content } : null))
-          }
-          onConvertSide={(side) => void handleConvertSide(side)}
-          onRevertSide={(side) => {
-            if (side === 'base') {
-              setBasePane((prev) => (prev ? { ...prev, content: prev.originalContent } : null));
-            } else {
-              setTargetPane((prev) => (prev ? { ...prev, content: prev.originalContent } : null));
-            }
-          }}
-          onSaveAsSide={(side) => void handleSaveAsSide(side)}
-          onSaveSnapshotSide={(side) => void handleSaveSnapshotSide(side)}
-          onRecompare={() => void handleRunCompare(false)}
-        />
       )}
 
       {canCompare && activeTab === 'semantic' && report && liveRequest && (

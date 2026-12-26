@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { basicSetup } from 'codemirror';
+import { indentWithTab } from '@codemirror/commands';
+import { indentUnit } from '@codemirror/language';
 import { Compartment, EditorState, RangeSetBuilder } from '@codemirror/state';
 import { Decoration, type DecorationSet, EditorView, keymap } from '@codemirror/view';
 import { json } from '@codemirror/lang-json';
@@ -128,8 +130,11 @@ export function CodeSpecEditor({
       extensions: [
         basicSetup,
         baseStructureTheme,
+        EditorState.tabSize.of(2),
+        indentUnit.of('  '),
         EditorView.contentAttributes.of({ 'aria-label': ariaLabel }),
         keymap.of([
+          indentWithTab,
           {
             key: 'Mod-Enter',
             run: () => {
