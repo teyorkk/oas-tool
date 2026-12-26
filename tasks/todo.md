@@ -410,3 +410,161 @@
 - [x] All acceptance criteria across Tasks 1–14 and all `SPEC.md` success criteria are met
 - [x] All Go tests, frontend strict TypeScript checks, and production builds pass
 - [x] Clean Git commit history with `v0.1.0` release tag and `CHANGELOG.md` ready for review
+
+---
+
+## Phase 6: Side-by-Side CodeMirror Editor, Inline Validation Editing & UI Polish (`feat/side-by-side-editor`)
+
+## Task 15: Add `SpecContent`, `LineDiffRow` domain models and pure-Go line differ
+
+**Description:** Create branch `feat/side-by-side-editor`. Add `SpecContent` and `LineDiffRow` structs to `internal/domain/models.go` and implement `internal/differ/linediff.go` using an LCS-based line alignment algorithm that outputs `equal`, `added`, `removed`, and paired `modified` rows with left/right 1-based line numbers.
+
+**Acceptance criteria:**
+- [ ] `domain.SpecContent` and `domain.LineDiffRow` serialize cleanly to JSON.
+- [ ] `differ.ComputeLineDiff` accurately aligns equal, added, removed, and modified lines and handles empty inputs and large specs (2,000+ lines).
+- [ ] Unit tests in `internal/differ/linediff_test.go` verify all diff statuses and line numbers.
+
+**Verification:**
+- [ ] Tests pass: `go test ./internal/differ/... -v`
+- [ ] Build succeeds: `go vet ./internal/differ/...`
+- [ ] Manual check: Inspect sample paired output for a modified YAML block
+
+**Dependencies:** None
+
+**Files likely touched:**
+- `internal/domain/models.go`
+- `internal/differ/linediff.go`
+- `internal/differ/linediff_test.go`
+
+**Estimated scope:** Medium: 3 files
+
+---
+
+## Task 16: Add `LoadSpecContent`, `ComputeLineDiff`, and `SaveSpecFile` Wails RPCs
+
+**Description:** Extend `DialogProvider` in `internal/app/app.go` with `SaveSpecFile(ctx, defaultFilename, format)` (implemented in `main.go`). Add `internal/app/source_handlers.go` exposing `LoadSpecContent` (resolving SnapshotID, FilePath, or RawContent), `ComputeLineDiff`, and `SaveSpecFile` (always opening the Save As dialog — never silently overwriting disk files).
+
+**Acceptance criteria:**
+- [ ] `LoadSpecContent` returns `fileName`, `filePath`, `format`, and `rawContent` from History snapshots even when the original disk file is deleted.
+- [ ] `SaveSpecFile` always opens the native Save As dialog, returns `""` cleanly if cancelled, and writes the edited spec to the chosen path.
+- [ ] Unit tests in `internal/app/source_handlers_test.go` cover load, diff, save, and cancel flows.
+
+**Verification:**
+- [ ] Tests pass: `go test ./internal/app/... -v`
+- [ ] Build succeeds: `go vet ./internal/...`
+- [ ] Manual check: Verify `wailsDialogAdapter.SaveSpecFile` filters `*.yaml;*.yml` and `*.json`
+
+**Dependencies:** Task 15
+
+**Files likely touched:**
+- `internal/app/app.go`
+- `internal/app/source_handlers.go`
+- `internal/app/source_handlers_test.go`
+- `main.go`
+
+**Estimated scope:** Medium: 4 files
+
+---
+
+## Task 17: Add CodeMirror 6 and build reusable `CodeSpecEditor` & `SideBySideSourceEditor`
+
+**Description:** Install CodeMirror 6 packages (`codemirror`, `@codemirror/view`, `@codemirror/state`, `@codemirror/lang-yaml`, `@codemirror/lang-json`, `@codemirror/theme-one-dark`). Build `CodeSpecEditor.tsx` (theme-aware YAML/JSON editor with line numbers, bracket matching, search, read-only option, word wrap, and active line highlight) and `SideBySideSourceEditor.tsx` (switching between **Diff Highlight** aligned view and **Edit Side-by-Side** dual CodeMirror panes with synchronized scroll and dirty state badges).
+
+**Acceptance criteria:**
+- [ ] `CodeSpecEditor` switches cleanly between YAML and JSON highlighting and between light and dark themes.
+- [ ] `SideBySideSourceEditor` supports both aligned color-coded **Diff Highlight** mode (with `+`, `-`, `~` status markers + line numbers) and **Edit Side-by-Side** mode with two editable CodeMirror panes.
+- [ ] Toolbar exposes Save as New Snapshot, Save As, Revert, Word Wrap, and Re-compare actions with clear `Modified` indicators.
+
+**Verification:**
+- [ ] Build succeeds: `cd frontend && npm run build`
+- [ ] Manual check: Verify zero TypeScript errors (`strict: true`) and clean dark/light contrast
+
+**Dependencies:** Task 16
+
+**Files likely touched:**
+- `frontend/package.json`
+- `frontend/src/types/domain.ts`
+- `frontend/src/lib/backend.ts`
+- `frontend/src/components/CodeSpecEditor.tsx`
+- `frontend/src/components/SideBySideSourceEditor.tsx`
+
+**Estimated scope:** Medium: 5 files
+
+---
+
+## Task 18: Integrate Source Side-by-Side tab into Compare Specifications
+
+**Description:** Update `Compare.tsx` to load raw contents whenever Base or Target changes, add a crisp segmented view switch (**Semantic Diff** | **Source Side-by-Side**), wire editing changes back into Compare & Equivalence checks immediately, and connect **Save as New Snapshot** and **Save As**.
+
+**Acceptance criteria:**
+- [ ] Users can toggle between **Semantic Diff** and **Source Side-by-Side** without losing loaded files or edits.
+- [ ] Editing Base or Target marks the pane as `Modified`, updates equivalence/compare on click, and lets users save via **Save As** or **Save as New Snapshot**.
+- [ ] Clean empty state prompts users to pick/drop Base and Target files when not yet loaded.
+
+**Verification:**
+- [ ] Build succeeds: `cd frontend && npm run build`
+- [ ] Tests pass: `go test ./internal/...`
+
+**Dependencies:** Task 17
+
+**Files likely touched:**
+- `frontend/src/pages/Compare.tsx`
+
+**Estimated scope:** Small: 1 file
+
+---
+
+## Task 19: Integrate inline CodeMirror editor into Validate Specification
+
+**Description:** Update `Validate.tsx` and `App.tsx` so whenever a file is imported, dragged/dropped, pasted, or inspected from History, users can view and edit the raw YAML/JSON inside a CodeMirror 6 editor right on the Validate screen — with **Re-Validate**, **Save as New Snapshot**, and **Save As** buttons, plus jumping directly to a syntax error's line indicator.
+
+**Acceptance criteria:**
+- [ ] Importing or inspecting a spec populates the collapsible/tabbed **Source Editor** on `Validate.tsx` with the file's raw YAML/JSON.
+- [ ] Editing and clicking **Re-Validate** immediately re-runs syntax, OpenAPI, and codegen checks on the edited text.
+- [ ] **Save As** opens the native save dialog and **Save as New Snapshot** saves a fresh record in SQLite without mutating the original snapshot.
+
+**Verification:**
+- [ ] Build succeeds: `cd frontend && npm run build`
+- [ ] Tests pass: `go test ./internal/...`
+
+**Dependencies:** Task 17
+
+**Files likely touched:**
+- `frontend/src/pages/Validate.tsx`
+- `frontend/src/App.tsx`
+
+**Estimated scope:** Small: 2 files
+
+---
+
+## Task 20: UI polish pass, full verification, merge & `v0.2.0` tag
+
+**Description:** Apply `frontend-ui-engineering` polish across `App.tsx`, `Compare.tsx`, `Validate.tsx`, and editor panels: widen main content container cleanly for side-by-side desktop ergonomics, unify toolbar/button/border rhythm, enforce WCAG focus-visible outlines and non-color indicators, verify dark/light parity, update `CHANGELOG.md` for `v0.2.0`, run full race tests and production build, merge `feat/side-by-side-editor` into `main`, and tag `v0.2.0`.
+
+**Acceptance criteria:**
+- [ ] Wide desktop split-pane layout uses available window width smoothly (no cramped narrow `max-w` box clipping side-by-side code).
+- [ ] Consistent spacing scale, border hierarchy, crisp dark/light contrast, keyboard focus rings, and accessible button labels across all views.
+- [ ] `go test ./internal/... -race -cover`, `cd frontend && npm run build`, and `git status` are clean, with `v0.2.0` tagged on `main`.
+
+**Verification:**
+- [ ] Tests pass: `go test ./internal/... -race -cover`
+- [ ] Build succeeds: `cd frontend && npm run build`
+- [ ] Manual check: Review `git log --oneline --graph` and `git tag -l -n`
+
+**Dependencies:** Task 18, Task 19
+
+**Files likely touched:**
+- `frontend/src/App.tsx`
+- `frontend/src/index.css`
+- `CHANGELOG.md`
+- `tasks/plan.md`
+- `tasks/todo.md`
+
+**Estimated scope:** Medium: 5 files
+
+---
+
+## Checkpoint 6: Complete (After Task 20)
+- [ ] All acceptance criteria across Tasks 15–20 met
+- [ ] Race-enabled Go tests and strict TypeScript Vite build pass
+- [ ] Clean Git branch history merged to `main` and tagged `v0.2.0`
