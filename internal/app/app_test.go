@@ -256,3 +256,55 @@ func TestAppSettingsCodegenToggleAndReset(t *testing.T) {
 		t.Fatalf("expected ResetSettings to re-enable RequireOperationID, got err=%v settings=%+v", err, reset)
 	}
 }
+
+func TestAppClearHistoryStorageAndClearAllStorageAndReset(t *testing.T) {
+	store, err := storage.Open(":memory:")
+	if err != nil {
+		t.Fatalf("open memory store: %v", err)
+	}
+	defer store.Close()
+
+	application := app.NewApp(store, nil)
+
+	s, _ := application.GetSettings()
+	s.Theme = "light"
+	s.CodegenRules.NoUntypedObjects = false
+	if _, err := application.SaveSettings(s); err != nil {
+		t.Fatalf("SaveSettings failed: %v", err)
+	}
+
+	if _, err := application.ValidateRaw("one.yaml", "openapi: 3.0.3\ninfo:\n  title: One\n  version: 1.0.0\npaths: {}\n"); err != nil {
+		t.Fatalf("ValidateRaw failed: %v", err)
+	}
+
+	stats, err := application.GetStorageStats()
+	if err != nil || stats.SnapshotCount != 1 {
+		t.Fatalf("expected 1 snapshot before clear, got %+v err=%v", stats, err)
+	}
+
+	deleted, err := application.ClearHistoryStorage()
+	if err != nil || deleted != 1 {
+		t.Fatalf("expected 1 deleted snapshot, got %d err=%v", deleted, err)
+	}
+
+	preserved, _ := application.GetSettings()
+	if preserved.Theme != "light" || preserved.CodegenRules.NoUntypedObjects {
+		t.Fatalf("expected ClearHistoryStorage to preserve settings, got %+v", preserved)
+	}
+
+	// Re-add one snapshot then clear everything & reset settings.
+	if _, err := application.ValidateRaw("two.yaml", "openapi: 3.0.3\ninfo:\n  title: Two\n  version: 1.0.0\npaths: {}\n"); err != nil {
+		t.Fatalf("ValidateRaw failed: %v", err)
+	}
+	resetSettings, err := application.ClearAllStorageAndReset()
+	if err != nil {
+		t.Fatalf("ClearAllStorageAndReset failed: %v", err)
+	}
+	if resetSettings.Theme != "dark" || !resetSettings.CodegenRules.NoUntypedObjects {
+		t.Fatalf("expected default settings after ClearAllStorageAndReset, got %+v", resetSettings)
+	}
+	afterStats, _ := application.GetStorageStats()
+	if afterStats.SnapshotCount != 0 {
+		t.Fatalf("expected 0 snapshots after ClearAllStorageAndReset, got %+v", afterStats)
+	}
+}

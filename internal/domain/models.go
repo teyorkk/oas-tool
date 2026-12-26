@@ -202,6 +202,13 @@ type LineDiffRow struct {
 	Status    LineDiffStatus `json:"status"`
 }
 
+// StorageStats reports local SQLite storage usage for the Settings view.
+type StorageStats struct {
+	SnapshotCount int    `json:"snapshotCount"`
+	DatabasePath  string `json:"databasePath"`
+	SizeBytes     int64  `json:"sizeBytes"`
+}
+
 // CodegenRuleSettings controls individual frontend code-generation diagnostic checks.
 type CodegenRuleSettings struct {
 	RequireOperationID    bool `json:"requireOperationId"`

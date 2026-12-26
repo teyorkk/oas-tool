@@ -59,3 +59,33 @@ func (a *App) DeleteHistoryItem(id string) error {
 	}
 	return a.history.Delete(cleaned)
 }
+
+// GetStorageStats returns the current snapshot count, database path, and approximate SQLite file size.
+func (a *App) GetStorageStats() (domain.StorageStats, error) {
+	if a.store == nil {
+		return domain.StorageStats{}, fmt.Errorf("storage is not initialized")
+	}
+	return a.store.Stats()
+}
+
+// ClearHistoryStorage removes all saved specification snapshots (clearing Version History and Compare
+// dropdowns) and runs VACUUM while preserving user settings.
+func (a *App) ClearHistoryStorage() (int64, error) {
+	if a.history == nil {
+		return 0, fmt.Errorf("history repository is not initialized")
+	}
+	return a.history.ClearAll()
+}
+
+// ClearAllStorageAndReset removes all saved specification snapshots, resets preferences to defaults,
+// runs VACUUM, and returns the reset Settings record.
+func (a *App) ClearAllStorageAndReset() (domain.Settings, error) {
+	if a.history == nil || a.settings == nil {
+		return domain.DefaultSettings(), fmt.Errorf("storage repositories are not initialized")
+	}
+	if _, err := a.history.ClearAll(); err != nil {
+		return domain.Settings{}, err
+	}
+	defaults := domain.DefaultSettings()
+	return a.SaveSettings(defaults)
+}
